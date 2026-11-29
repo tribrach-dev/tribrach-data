@@ -6,7 +6,7 @@ toolchain go1.24.7
 
 require (
 	github.com/jackc/pgx/v5 v5.7.2
-	github.com/tribrach-dev/tribrach-go v0.0.0-20261129190520-3e763fd6c56c
+	github.com/tribrach-dev/tribrach-go v0.0.0-20261129195732-d45fcd075a76
 )
 
 require (
