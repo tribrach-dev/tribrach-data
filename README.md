@@ -80,6 +80,15 @@ the ALTER statements must give the rows core's reference store gives, and
 be refused where it refuses (a version 2 writer before expand, a version 1
 writer after contract, contract while an old session has no answer).
 
+And it replays core's crash schedules for the keyed recovery design
+(`ParkingStore/Recovery.lean`): the writes a service makes when workers
+crash after starting, after paying or after committing, when clients retry
+and when a reconciler settles a request. PostgreSQL must end each with the
+model's rows, and its unique keys must refuse a second session or a second
+authorization for one request: the store facts core's proofs assume. A
+test also kills a commit transaction before COMMIT and checks that none of
+its writes land.
+
 ```sh
 TRIBRACH_POSTGRES_URL=postgres://… go run ./examples/parking-postgres/cmd/parking-report
 ```

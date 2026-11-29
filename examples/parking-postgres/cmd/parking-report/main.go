@@ -1,5 +1,5 @@
 // Command parking-report replays core's persisted parking cases and the
-// version 2 migration cases against
+// version 2 migration cases and crash schedules against
 // the PostgreSQL database in TRIBRACH_POSTGRES_URL and prints a
 // tribrach.evidence.v1 report. It exits 1 if any claim is refuted.
 package main
@@ -38,7 +38,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	out, err := parking.Report(results, migration, "PostgreSQL "+strings.Fields(version)[0])
+	recovery, err := parking.RunRecovery(ctx, conn)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	out, err := parking.Report(results, migration, recovery, "PostgreSQL "+strings.Fields(version)[0])
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)

@@ -67,3 +67,13 @@ jobs:
         run: |
           diff core-parking/examples/parking-postgres/exported/parking.tables.json examples/parking-postgres/core/parking.tables.json
           diff core-parking/examples/parking-postgres/exported/parking-migrate.tables.json examples/parking-postgres/core/parking-migrate.tables.json
+      - name: Read the recovery cases' core commit
+        id: recovery
+        run: echo "rev=$(cat examples/parking-postgres/core/recovery/CORE_REV)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: tribrach-dev/tribrach
+          ref: ${{ steps.recovery.outputs.rev }}
+          path: core-recovery
+      - name: The recovery cases match core's export
+        run: diff core-recovery/examples/parking-postgres/exported/parking-recovery.tables.json examples/parking-postgres/core/recovery/parking-recovery.tables.json

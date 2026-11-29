@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 	"testing"
@@ -29,6 +30,91 @@ func connect(t *testing.T) *pgx.Conn {
 	}
 	t.Cleanup(func() { conn.Close(context.Background()) })
 	return conn
+}
+
+// TestRecoverySchedules: PostgreSQL ends every crash schedule with the
+// keyed model's rows, and its unique keys refuse both faulty writes.
+func TestRecoverySchedules(t *testing.T) {
+	conn := connect(t)
+	results, err := RunRecovery(context.Background(), conn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) == 0 {
+		t.Fatal("no recovery cases")
+	}
+	for _, r := range results {
+		if r.Err != nil || r.Mismatch != "" {
+			t.Errorf("%s: %v %s", r.ID, r.Err, r.Mismatch)
+		}
+	}
+}
+
+// TestCommitIsAtomic injects a crash inside the commit transaction: the
+// schedule's last writes (authorization, session, request done) run in a
+// transaction that dies before COMMIT, and the store must show none of
+// them. Core's model takes a commit's writes landing together as an
+// assumption; this is the database half.
+func TestCommitIsAtomic(t *testing.T) {
+	conn := connect(t)
+	ctx := context.Background()
+	s, err := RecoverySpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(s.Cases, func(c table.Case) bool { return c.ID == "schedule.no-crash" })
+	if i < 0 {
+		t.Fatal("no schedule.no-crash")
+	}
+	c := s.Cases[i]
+	start := table.Case{ID: c.ID + ".start", Steps: c.Steps[:1]}
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := postgres.ReplayIn(ctx, tx, s, start); err != nil {
+		t.Fatal(err)
+	}
+	store, err := postgres.New(tx, s.Tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := map[string][]table.Row{}
+	for _, tb := range s.Tables {
+		before[tb.Name], _ = store.Rows(ctx, tb.Name)
+	}
+	commit, err := tx.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inner, err := postgres.New(commit, s.Tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, step := range c.Steps[1 : len(c.Steps)-1] {
+		if step.Insert != "" {
+			err = inner.Insert(ctx, step.Insert, step.Row)
+		} else {
+			err = inner.Delete(ctx, step.Delete, step.Key)
+		}
+		if err != nil {
+			t.Fatalf("write %d: %v", k, err)
+		}
+	}
+	// the worker dies here, before the last write and COMMIT
+	if err := commit.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, tb := range s.Tables {
+		after, err := store.Rows(ctx, tb.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.EqualFunc(after, before[tb.Name], func(a, b table.Row) bool { return fmt.Sprint(a) == fmt.Sprint(b) }) {
+			t.Errorf("%s: a crashed commit left %v, want %v", tb.Name, after, before[tb.Name])
+		}
+	}
 }
 
 // TestMigrationCases: PostgreSQL migrates as core does in every phase of
@@ -166,7 +252,7 @@ func TestDatabaseErrorIsNotARefusal(t *testing.T) {
 			Claims []Claim `json:"claims"`
 		} `json:"sections"`
 	}
-	out, _ := Report(results, nil, "PostgreSQL")
+	out, _ := Report(results, nil, nil, "PostgreSQL")
 	if err := json.Unmarshal(out, &doc); err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +269,7 @@ func TestReportRefutes(t *testing.T) {
 		{ID: "constraint.b", Mismatch: "core says refuses step 1, the database stores 2 rows"},
 	}
 	migration := []CaseResult{{ID: "contract.v1-writer"}, {ID: "rollback.loses-answers", Err: errors.New("connection reset")}}
-	out, err := Report(results, migration, "PostgreSQL")
+	out, err := Report(results, migration, nil, "PostgreSQL")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +285,7 @@ func TestReportRefutes(t *testing.T) {
 	for _, c := range doc.Sections[0].Claims {
 		got[c.Subject] = c.Level
 	}
-	want := map[string]string{"replay": "refuted", "migration replay": "unknown", "paid": "refuted", "priced": "tested"}
+	want := map[string]string{"replay": "refuted", "migration replay": "unknown", "recovery replay": "unknown", "paid": "refuted", "priced": "tested"}
 	for k, v := range want {
 		if got[k] != v {
 			t.Errorf("%s: %s, want %s", k, got[k], v)

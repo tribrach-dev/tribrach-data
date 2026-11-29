@@ -29,12 +29,20 @@ var tablesJSON []byte
 //go:embed core/parking-migrate.tables.json
 var migrateJSON []byte
 
+//go:embed core/recovery/parking-recovery.tables.json
+var recoveryJSON []byte
+
 // Spec reads the embedded tables and cases.
 func Spec() (*table.Spec, error) { return table.Read(tablesJSON) }
 
 // MigrationSpec reads the version 2 migration's cases: version 1 and 2
 // writers mixed with the expand, contract and rollback migrations.
 func MigrationSpec() (*table.Spec, error) { return table.Read(migrateJSON) }
+
+// RecoverySpec reads the crash schedules: the writes core's keyed recovery
+// design makes when workers crash at each boundary and clients retry, and
+// two faulty writes the store must refuse.
+func RecoverySpec() (*table.Spec, error) { return table.Read(recoveryJSON) }
 
 // Zone rates in cents per 15 minutes, as in core's Parking.Meters.zones.
 var rates = map[string]int{"A1": 125, "B2": 75, "C3": 50}
@@ -100,6 +108,19 @@ func Run(ctx context.Context, db postgres.Beginner) ([]CaseResult, error) {
 // statements postgres.MigrationSQL writes for each phase.
 func RunMigration(ctx context.Context, db postgres.Beginner) ([]CaseResult, error) {
 	s, err := MigrationSpec()
+	if err != nil {
+		return nil, err
+	}
+	var out []CaseResult
+	for _, c := range s.Cases {
+		out = append(out, runCase(ctx, db, s, c))
+	}
+	return out, nil
+}
+
+// RunRecovery replays every crash schedule.
+func RunRecovery(ctx context.Context, db postgres.Beginner) ([]CaseResult, error) {
+	s, err := RecoverySpec()
 	if err != nil {
 		return nil, err
 	}

@@ -21,12 +21,14 @@ type Claim struct {
 // subjects core's example report uses for the same claims, so `lake exe
 // report diff` matches them. A database failure leaves a claim unknown:
 // it shows nothing about the rules. A wrong outcome refutes it.
-func Report(results, migration []CaseResult, server string) ([]byte, error) {
+func Report(results, migration, recovery []CaseResult, server string) ([]byte, error) {
 	claims := []Claim{
 		replayClaim(results, server, "replay", "exported/parking.tables.json",
 			"A real database reaches the same rows, or refuses the same step for the same reason, on every case."),
 		replayClaim(migration, server, "migration replay", "exported/parking-migrate.tables.json",
 			"A real database migrates the same way, or refuses the same step for the same reason, on every migration case."),
+		replayClaim(recovery, server, "recovery replay", "exported/parking-recovery.tables.json",
+			"A real database reaches the same rows on every crash schedule and refuses both faulty writes."),
 		queryClaim(results, server, "paid", "Stored sessions' authorizations match their amount and currency, which spans two rows and no constraint holds."),
 		queryClaim(results, server, "priced", "Stored sessions' expiry and charge follow from the zone and length, which spans columns and no constraint holds."),
 	}
