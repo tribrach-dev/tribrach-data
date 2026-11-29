@@ -4,12 +4,20 @@
 //	tribrach-data postgres split TABLES.json  list which checks the store
 //	                                          enforces and which the app's
 //	                                          decoders must run
+//	tribrach-data postgres risk MAJOR FILE.sql
+//	                                          classify each statement's
+//	                                          locks, rewrites and failure
+//	                                          residue for a PostgreSQL major
+//	                                          version, as tribrach.evidence.v1
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/tribrach-dev/tribrach-data/postgres"
@@ -19,11 +27,15 @@ import (
 const usage = `usage:
   tribrach-data postgres ddl TABLES.json
   tribrach-data postgres split TABLES.json
+  tribrach-data postgres risk MAJOR FILE.sql
 `
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 func run(args []string, out, errOut io.Writer) int {
+	if len(args) == 4 && args[0] == "postgres" && args[1] == "risk" {
+		return risk(args[2], args[3], out, errOut)
+	}
 	if len(args) != 3 || args[0] != "postgres" || (args[1] != "ddl" && args[1] != "split") {
 		fmt.Fprint(errOut, usage)
 		return 2
@@ -55,5 +67,37 @@ func run(args []string, out, errOut io.Writer) int {
 			}
 		}
 	}
+	return 0
+}
+
+func risk(majorArg, file string, out, errOut io.Writer) int {
+	major, err := strconv.Atoi(majorArg)
+	if err != nil {
+		fmt.Fprintf(errOut, "TRD0602 %q isn't a PostgreSQL major version; fix: pass one of %v\n", majorArg, postgres.Majors)
+		return 2
+	}
+	sql, err := os.ReadFile(file)
+	if err != nil {
+		fmt.Fprintln(errOut, err)
+		return 1
+	}
+	claims := postgres.RiskClaims(postgres.ClassifyAll(string(sql), major))
+	order := []string{"refuted", "unknown", "assumed"}
+	level := "assumed"
+	for _, c := range claims {
+		if slices.Index(order, c.Level) < slices.Index(order, level) {
+			level = c.Level
+		}
+	}
+	doc := map[string]any{
+		"format": "tribrach.evidence.v1",
+		"title":  "DDL operational risk: " + file,
+		"level":  level,
+		"sections": []map[string]any{
+			{"name": fmt.Sprintf("Operational risk on PostgreSQL %d", major), "claims": claims},
+		},
+	}
+	b, _ := json.MarshalIndent(doc, "", "  ")
+	fmt.Fprintln(out, string(b))
 	return 0
 }

@@ -51,6 +51,40 @@ Known limits, each a store fact rather than a rule:
 - PostgreSQL `text` can't hold U+0000; such a value is an error
   (`TRD0304`), not a refusal.
 
+## DDL operational risk
+
+A migration can keep every data rule and still stop the application: a
+statement may lock the table against reads and writes while it rewrites or
+scans it, refuse to run in a transaction block, or leave an invalid index
+behind when it fails. `postgres.Classify` (and `ClassifyAll` for a file)
+says, per statement and per PostgreSQL major (13 to 17), which table locks
+it takes, whether it rewrites, scans or only changes metadata, whether it
+may run in a transaction block, and what a failure leaves. A statement the
+catalog doesn't describe is `unknown`, never safe.
+
+```sh
+go run ./cmd/tribrach-data postgres risk 16 migration.sql   # tribrach.evidence.v1
+```
+
+Each statement becomes a claim that it "runs while the application serves
+traffic": `refuted` when it holds a lock that blocks writes for a scan or
+rewrite (`SET NOT NULL`, a valid `CHECK` or foreign key, `CREATE INDEX`, a
+volatile default, most type changes), `assumed` when it locks only briefly
+(it still queues every later query while it waits, so it rests on
+`lock_timeout` and no long transactions), `unknown` otherwise. `ClassifyAll`
+follows the usual safe sequence: `CHECK (col IS NOT NULL) NOT VALID`, then
+`VALIDATE CONSTRAINT`, then `SET NOT NULL` without a scan.
+
+The facts come from PostgreSQL's documentation; `go test ./postgres` checks
+them on a real server: the locks each statement holds (from `pg_locks`),
+which statements rewrite the table (its file node changes), that `CREATE
+INDEX CONCURRENTLY` can't run in a transaction block, that a failed
+concurrent build leaves an `INVALID` index (`postgres.InvalidIndexes`
+reports it with the fix, `TRD0601`), and the lock queue: a metadata-only
+`ALTER TABLE` waiting behind a long transaction makes a plain `SELECT` time
+out, and with `lock_timeout` it gives up instead. Lock duration, table size
+and replication lag are runtime facts this doesn't measure.
+
 ## Diagnostics
 
 | Code | Meaning |
