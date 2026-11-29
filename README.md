@@ -51,6 +51,24 @@ Known limits, each a store fact rather than a rule:
 - PostgreSQL `text` can't hold U+0000; such a value is an error
   (`TRD0304`), not a refusal.
 
+## Example: persisted parking sessions
+
+`examples/parking-postgres` replays core's `examples/parking-postgres`
+export on PostgreSQL: the rows core's model stores for some requests, and
+rows a faulty writer might send. Two invariants span rows or columns, so no
+constraint holds them: a session's authorization has its amount and
+currency, and its expiry and charge follow from its zone and length. After
+each model case a query looks for stored sessions that break them.
+
+```sh
+TRIBRACH_POSTGRES_URL=postgres://… go run ./examples/parking-postgres/cmd/parking-report
+```
+
+prints a `tribrach.evidence.v1` report with the claims core's own report
+leaves `unknown`, now `tested`, or `refuted` with the failing cases. A
+database failure leaves a claim `unknown`: it says nothing about the
+rules.
+
 ## Diagnostics
 
 | Code | Meaning |
@@ -67,6 +85,7 @@ Known limits, each a store fact rather than a rule:
 | TRD0306 | A database error that isn't one of core's refusals |
 | TRD0401 | Tests need `TRIBRACH_POSTGRES_URL` (CI sets `TRIBRACH_REQUIRE_POSTGRES`) |
 | TRD0402 | `postgres/testdata/tables.sql` is out of date |
+| TRD0403 | A case's outcome on the database differs from core's |
 
 ## Licence
 

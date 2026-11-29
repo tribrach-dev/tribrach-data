@@ -36,6 +36,10 @@ jobs:
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
           go vet ./...
           go test -v ./...
+      - name: Parking sessions report (tribrach.evidence.v1)
+        run: |
+          go run ./examples/parking-postgres/cmd/parking-report > "$RUNNER_TEMP/parking-report.json"
+          cat "$RUNNER_TEMP/parking-report.json"
 
   conformance-copy:
     runs-on: ubuntu-latest
@@ -51,3 +55,13 @@ jobs:
           path: core
       - name: The vendored cases match core
         run: diff -r core/tests/conformance conformance/testdata/core --exclude=README.md
+      - name: Read the parking example's core commit
+        id: parking
+        run: echo "rev=$(cat examples/parking-postgres/core/CORE_REV)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: tribrach-dev/tribrach
+          ref: ${{ steps.parking.outputs.rev }}
+          path: core-parking
+      - name: The parking example's cases match core's export
+        run: diff core-parking/examples/parking-postgres/exported/parking.tables.json examples/parking-postgres/core/parking.tables.json
