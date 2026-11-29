@@ -16,8 +16,8 @@ github.com/stretchr/testify v1.3.0/go.mod h1:M5WIy9Dh21IEIfnGCwXGc5bZfKNJtfHm1UV
 github.com/stretchr/testify v1.7.0/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=
 github.com/stretchr/testify v1.8.1 h1:w7B6lhMri9wdJUVmEZPGGhZzrYTPvgJArz7wNPgYKsk=
 github.com/stretchr/testify v1.8.1/go.mod h1:w2LPCIKwWwSfY2zedu0+kehJoqGctiVI29o6fzry7u4=
-github.com/tribrach-dev/tribrach-go v0.0.0-20261129190520-3e763fd6c56c h1:VxJAksBmddIJQCgV07lDlOXIEErDU9B+Jpihwc0D+xY=
-github.com/tribrach-dev/tribrach-go v0.0.0-20261129190520-3e763fd6c56c/go.mod h1:FVvAWZ/DU1iBaJv3yCLNLFGVD3RuV4RI3YAXNIYeBWc=
+github.com/tribrach-dev/tribrach-go v0.0.0-20261129195732-d45fcd075a76 h1:aJRt/n0iwY2/thSd3rMKm2JLnwVXTWGYWtiuyr750SE=
+github.com/tribrach-dev/tribrach-go v0.0.0-20261129195732-d45fcd075a76/go.mod h1:FVvAWZ/DU1iBaJv3yCLNLFGVD3RuV4RI3YAXNIYeBWc=
 golang.org/x/crypto v0.31.0 h1:ihbySMvVjLAeSH1IbfcRTkD/iNscyz8rGzjF/E5hV6U=
 golang.org/x/crypto v0.31.0/go.mod h1:kDsLvtWBEx7MV9tJOj9bnXsPbxwJQ6csT/x4KIN4Ssk=
 golang.org/x/sync v0.17.0 h1:l60nONMj9l5drqw6jlhIELNv9I0A4OFgRsG9k2oT9Ug=
