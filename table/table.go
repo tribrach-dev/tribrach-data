@@ -22,6 +22,14 @@ type Spec struct {
 	Tables       []Table  `json:"tables"`
 	Capabilities []string `json:"capabilities"`
 	Cases        []Case   `json:"cases"`
+	// Versions are the tables a migrate step moves to, by name.
+	Versions []Version `json:"versions,omitempty"`
+}
+
+// A Version is a named set of tables a migration moves to.
+type Version struct {
+	Name   string  `json:"name"`
+	Tables []Table `json:"tables"`
 }
 
 // A Table is Tribrach.Table: columns, named checks and keys.
@@ -89,18 +97,23 @@ type ForeignKey struct {
 // json.Number).
 type Row map[string]any
 
-// A Step inserts a row or deletes the row with a primary key.
+// A Step inserts a row, deletes the row with a primary key, or migrates to
+// another version's tables.
 type Step struct {
 	Insert string `json:"insert,omitempty"`
 	Delete string `json:"delete,omitempty"`
-	Row    Row    `json:"row,omitempty"`
-	Key    Row    `json:"key,omitempty"`
+	// Migrate names the version a migration moves to
+	// (Tribrach.Table.Db.migrate).
+	Migrate string `json:"migrate,omitempty"`
+	Row     Row    `json:"row,omitempty"`
+	Key     Row    `json:"key,omitempty"`
 }
 
 // A Refusal says which step a store refused and why. Reason is one of
 // check (Detail: the check's id), primary-key, unique (Detail: the
-// columns), foreign-key (cols->table), restrict (child.cols->table) and
-// unknown-column (the column).
+// columns), foreign-key (cols->table), restrict (child.cols->table),
+// unknown-column (the column), unknown-table (the table) and
+// unknown-version (the version).
 type Refusal struct {
 	Step   int    `json:"step"`
 	Reason string `json:"reason"`
@@ -143,16 +156,43 @@ func Read(data []byte) (*Spec, error) {
 			}
 		}
 	}
-	for i := range s.Tables {
-		for j := range s.Tables[i].Checks {
-			ch := &s.Tables[i].Checks[j]
+	normalizeChecks(s.Tables)
+	for _, v := range s.Versions {
+		normalizeChecks(v.Tables)
+	}
+	return &s, nil
+}
+
+func normalizeChecks(tables []Table) {
+	for i := range tables {
+		for j := range tables[i].Checks {
+			ch := &tables[i].Checks[j]
 			ch.Value = Normalize(ch.Value)
 			if ch.Schema != nil {
 				ch.Schema = Normalize(ch.Schema).(map[string]any)
 			}
 		}
 	}
-	return &s, nil
+}
+
+// Version finds a version's tables by name.
+func (s *Spec) Version(name string) ([]Table, bool) {
+	for _, v := range s.Versions {
+		if v.Name == name {
+			return v.Tables, true
+		}
+	}
+	return nil, false
+}
+
+// Find finds a table by name in a list of tables.
+func Find(tables []Table, name string) (Table, bool) {
+	for _, t := range tables {
+		if t.Name == name {
+			return t, true
+		}
+	}
+	return Table{}, false
 }
 
 // Normalize turns json.Number into int64 where the number is whole and
@@ -186,14 +226,7 @@ func Normalize(v any) any {
 }
 
 // Named finds a table by name.
-func (s *Spec) Named(name string) (Table, bool) {
-	for _, t := range s.Tables {
-		if t.Name == name {
-			return t, true
-		}
-	}
-	return Table{}, false
-}
+func (s *Spec) Named(name string) (Table, bool) { return Find(s.Tables, name) }
 
 // Column finds a column by name.
 func (t Table) Column(name string) (Column, bool) {

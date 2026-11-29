@@ -11,7 +11,8 @@ keys and foreign keys with delete rules, and the reference behaviour of
 inserts and deletes. The `postgres` package creates those tables in
 PostgreSQL and runs the same steps there. It only translates: PostgreSQL's
 integrity errors become core's refusals (`check` with the check's id,
-`primary-key`, `unique`, `foreign-key`, `restrict`, `unknown-column`).
+`primary-key`, `unique`, `foreign-key`, `restrict`, `unknown-column`,
+`unknown-table`).
 
 ```go
 spec, _ := table.Read(data)                       // a tables file from Lean
@@ -31,7 +32,17 @@ table accepts.
 ```sh
 go run ./cmd/tribrach-data postgres ddl   tables.json   # CREATE TABLE statements
 go run ./cmd/tribrach-data postgres split tables.json   # which checks run where
+go run ./cmd/tribrach-data postgres migrate tables.json tables expand   # ALTER statements
 ```
+
+**Migrations.** Core's `Db.migrate` moves a store to new tables: kept
+columns keep their values, new ones start null, and every row must pass the
+new rules as if inserted again. `store.Migrate` does that in place with
+`ALTER TABLE` (`postgres.MigrationSQL`): it drops rules the tables lose,
+adds new columns and rules in core's check order, and runs new decoder
+checks over the stored rows, all in a savepoint, so a refusal (the rule an
+old row breaks) leaves the store as it was. A case's `migrate` step names
+one of the tables file's `versions`.
 
 **Conformance.** `go test ./postgres` runs every case of core's
 `tests/conformance/tables.json` against a real database and must reach the
@@ -50,6 +61,9 @@ Known limits, each a store fact rather than a rule:
   check at a time.
 - PostgreSQL `text` can't hold U+0000; such a value is an error
   (`TRD0304`), not a refusal.
+- When one migration breaks two new rules of a table on different rows,
+  core names the rule the first row breaks, PostgreSQL the rule it adds
+  first. A migration never changes a column's kind (`TRD0501`).
 
 ## Example: persisted parking sessions
 
@@ -59,6 +73,12 @@ rows a faulty writer might send. Two invariants span rows or columns, so no
 constraint holds them: a session's authorization has its amount and
 currency, and its expiry and charge follow from its zone and length. After
 each model case a query looks for stored sessions that break them.
+
+It also replays the version 2 migration (EV charging, shipped as expand
+then contract with a rollback) with version 1 and 2 writers in each phase:
+the ALTER statements must give the rows core's reference store gives, and
+be refused where it refuses (a version 2 writer before expand, a version 1
+writer after contract, contract while an old session has no answer).
 
 ```sh
 TRIBRACH_POSTGRES_URL=postgres://… go run ./examples/parking-postgres/cmd/parking-report
@@ -78,14 +98,17 @@ rules.
 | TRD0202 | A check with no SQL form |
 | TRD0203 | An unknown delete rule |
 | TRD0301 | PostgreSQL refused to create a table |
-| TRD0302 | A step names a table the store doesn't have |
+| TRD0302 | (retired: a step naming a table the store doesn't have is now the `unknown-table` refusal) |
 | TRD0303 | A delete on a table without a primary key |
 | TRD0304 | Text holding U+0000 |
 | TRD0305 | A value of the wrong kind for its column |
 | TRD0306 | A database error that isn't one of core's refusals |
 | TRD0401 | Tests need `TRIBRACH_POSTGRES_URL` (CI sets `TRIBRACH_REQUIRE_POSTGRES`) |
-| TRD0402 | `postgres/testdata/tables.sql` is out of date |
+| TRD0402 | `postgres/testdata/tables.sql` or `migrate.sql` is out of date |
 | TRD0403 | A case's outcome on the database differs from core's |
+| TRD0501 | A migration changes a column's kind |
+| TRD0502 | `Migrate` on a connection that can't begin a transaction |
+| TRD0503 | `postgres migrate` names a version the file doesn't have |
 
 ## Licence
 

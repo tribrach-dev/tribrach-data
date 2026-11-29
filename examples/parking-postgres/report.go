@@ -21,9 +21,12 @@ type Claim struct {
 // subjects core's example report uses for the same claims, so `lake exe
 // report diff` matches them. A database failure leaves a claim unknown:
 // it shows nothing about the rules. A wrong outcome refutes it.
-func Report(results []CaseResult, server string) ([]byte, error) {
+func Report(results, migration []CaseResult, server string) ([]byte, error) {
 	claims := []Claim{
-		replayClaim(results, server),
+		replayClaim(results, server, "replay", "exported/parking.tables.json",
+			"A real database reaches the same rows, or refuses the same step for the same reason, on every case."),
+		replayClaim(migration, server, "migration replay", "exported/parking-migrate.tables.json",
+			"A real database migrates the same way, or refuses the same step for the same reason, on every migration case."),
 		queryClaim(results, server, "paid", "Stored sessions' authorizations match their amount and currency, which spans two rows and no constraint holds."),
 		queryClaim(results, server, "priced", "Stored sessions' expiry and charge follow from the zone and length, which spans columns and no constraint holds."),
 	}
@@ -56,15 +59,14 @@ func failures(results []CaseResult) (wrong, failed []string) {
 	return wrong, failed
 }
 
-func replayClaim(results []CaseResult, server string) Claim {
-	c := Claim{Subject: "replay", Source: "tribrach-data postgres replay of exported/parking.tables.json",
-		Statement: "A real database reaches the same rows, or refuses the same step for the same reason, on every case.",
-		Scope:     fmt.Sprintf("%d cases on %s", len(results), server)}
+func replayClaim(results []CaseResult, server, subject, file, statement string) Claim {
+	c := Claim{Subject: subject, Source: "tribrach-data postgres replay of " + file,
+		Statement: statement, Scope: fmt.Sprintf("%d cases on %s", len(results), server)}
 	wrong, failed := failures(results)
 	switch {
 	case len(wrong) > 0:
 		c.Level, c.Trace = "refuted", wrong
-	case len(failed) > 0:
+	case len(failed) > 0 || len(results) == 0:
 		c.Level, c.Trace = "unknown", failed
 	default:
 		c.Level = "tested"

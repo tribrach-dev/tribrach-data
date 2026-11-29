@@ -31,9 +31,16 @@ func ReplayIn(ctx context.Context, tx pgx.Tx, s *table.Spec, c table.Case) (tabl
 		return table.Outcome{}, err
 	}
 	for i, step := range c.Steps {
-		if step.Insert != "" {
+		switch {
+		case step.Insert != "":
 			err = store.Insert(ctx, step.Insert, step.Row)
-		} else {
+		case step.Migrate != "":
+			if tables, ok := s.Version(step.Migrate); ok {
+				err = store.Migrate(ctx, tables)
+			} else {
+				err = table.Refusal{Reason: "unknown-version", Detail: step.Migrate}
+			}
+		default:
 			err = store.Delete(ctx, step.Delete, step.Key)
 		}
 		if r, ok := err.(table.Refusal); ok {
@@ -45,7 +52,7 @@ func ReplayIn(ctx context.Context, tx pgx.Tx, s *table.Spec, c table.Case) (tabl
 		}
 	}
 	out := table.Outcome{Rows: map[string][]table.Row{}}
-	for _, tb := range s.Tables {
+	for _, tb := range store.Tables() {
 		rows, err := store.Rows(ctx, tb.Name)
 		if err != nil {
 			return table.Outcome{}, err
@@ -66,8 +73,9 @@ func Replay(ctx context.Context, db Beginner, s *table.Spec, c table.Case) (tabl
 	return ReplayIn(ctx, tx, s, c)
 }
 
-// Same reports whether two outcomes agree. Core lists rows in insertion
-// order; SQL tables have no order, so rows compare in primary-key order.
+// Same reports whether two outcomes agree: the same tables with the same
+// rows, or the same refusal. Core lists rows in insertion order; SQL
+// tables have no order, so rows compare in primary-key order.
 func Same(s *table.Spec, a, b table.Outcome) bool {
 	if (a.Rows == nil) != (b.Rows == nil) {
 		return false
@@ -75,12 +83,34 @@ func Same(s *table.Spec, a, b table.Outcome) bool {
 	if a.Rows == nil {
 		return reflect.DeepEqual(a.Refused, b.Refused)
 	}
-	for _, tb := range s.Tables {
-		if !reflect.DeepEqual(byKey(tb, a.Rows[tb.Name]), byKey(tb, b.Rows[tb.Name])) {
+	if len(a.Rows) != len(b.Rows) {
+		return false
+	}
+	for name, rows := range a.Rows {
+		other, ok := b.Rows[name]
+		if !ok {
+			return false
+		}
+		tb, _ := tableFor(s, name)
+		if !reflect.DeepEqual(byKey(tb, rows), byKey(tb, other)) {
 			return false
 		}
 	}
-	return len(a.Rows) == len(b.Rows)
+	return true
+}
+
+// tableFor finds a table by name in the spec's tables or, after a
+// migration, in one of its versions. Only its primary key is used.
+func tableFor(s *table.Spec, name string) (table.Table, bool) {
+	if t, ok := s.Named(name); ok {
+		return t, true
+	}
+	for _, v := range s.Versions {
+		if t, ok := table.Find(v.Tables, name); ok {
+			return t, true
+		}
+	}
+	return table.Table{}, false
 }
 
 // Check replays a case and says how the database's outcome differs from

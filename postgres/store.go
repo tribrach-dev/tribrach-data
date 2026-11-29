@@ -64,7 +64,7 @@ func (s *Store) table(name string) (table.Table, error) {
 			return t, nil
 		}
 	}
-	return table.Table{}, fmt.Errorf("TRD0302 no table %q; Lean: Tribrach.Table.Db.insert; fix: add it to the tables passed to postgres.New", name)
+	return table.Table{}, table.Refusal{Reason: "unknown-table", Detail: name}
 }
 
 // Insert adds a row. A refusal (a broken check, a duplicate key, a missing
@@ -136,6 +136,13 @@ func (s *Store) Rows(ctx context.Context, name string) ([]table.Row, error) {
 	if err != nil {
 		return nil, err
 	}
+	return s.rows(ctx, t)
+}
+
+// Tables are the tables the store has now.
+func (s *Store) Tables() []table.Table { return s.tables }
+
+func (s *Store) rows(ctx context.Context, t table.Table) ([]table.Row, error) {
 	var sel []string
 	for _, c := range t.Columns {
 		if c.Kind == table.JSON {
@@ -148,7 +155,7 @@ func (s *Store) Rows(ctx context.Context, name string) ([]table.Row, error) {
 	if len(t.PrimaryKey) > 0 {
 		order = " ORDER BY " + idents(t.PrimaryKey)
 	}
-	rs, err := s.conn.Query(ctx, "SELECT "+strings.Join(sel, ", ")+" FROM "+Ident(name)+order)
+	rs, err := s.conn.Query(ctx, "SELECT "+strings.Join(sel, ", ")+" FROM "+Ident(t.Name)+order)
 	if err != nil {
 		return nil, err
 	}

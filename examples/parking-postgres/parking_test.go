@@ -31,6 +31,24 @@ func connect(t *testing.T) *pgx.Conn {
 	return conn
 }
 
+// TestMigrationCases: PostgreSQL migrates as core does in every phase of
+// version 2's expand and contract, with old and new writers.
+func TestMigrationCases(t *testing.T) {
+	conn := connect(t)
+	results, err := RunMigration(context.Background(), conn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) == 0 {
+		t.Fatal("no migration cases")
+	}
+	for _, r := range results {
+		if r.Err != nil || r.Mismatch != "" {
+			t.Errorf("%s: %v %s", r.ID, r.Err, r.Mismatch)
+		}
+	}
+}
+
 // TestCases: every case agrees with core, and no stored session breaks an
 // invariant.
 func TestCases(t *testing.T) {
@@ -148,7 +166,7 @@ func TestDatabaseErrorIsNotARefusal(t *testing.T) {
 			Claims []Claim `json:"claims"`
 		} `json:"sections"`
 	}
-	out, _ := Report(results, "PostgreSQL")
+	out, _ := Report(results, nil, "PostgreSQL")
 	if err := json.Unmarshal(out, &doc); err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +182,8 @@ func TestReportRefutes(t *testing.T) {
 		{ID: "model.a", Broken: map[string][]string{"paid": {"s-1"}, "priced": nil}},
 		{ID: "constraint.b", Mismatch: "core says refuses step 1, the database stores 2 rows"},
 	}
-	out, err := Report(results, "PostgreSQL")
+	migration := []CaseResult{{ID: "contract.v1-writer"}, {ID: "rollback.loses-answers", Err: errors.New("connection reset")}}
+	out, err := Report(results, migration, "PostgreSQL")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +199,7 @@ func TestReportRefutes(t *testing.T) {
 	for _, c := range doc.Sections[0].Claims {
 		got[c.Subject] = c.Level
 	}
-	want := map[string]string{"replay": "refuted", "paid": "refuted", "priced": "tested"}
+	want := map[string]string{"replay": "refuted", "migration replay": "unknown", "paid": "refuted", "priced": "tested"}
 	for k, v := range want {
 		if got[k] != v {
 			t.Errorf("%s: %s, want %s", k, got[k], v)

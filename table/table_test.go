@@ -24,15 +24,29 @@ func readSpec(t *testing.T) *Spec {
 
 // TestChecksAgreeWithCore runs every check in Go, whichever half it would
 // go to: each inserted row breaks exactly the check core's outcome names
-// (first in table order), or none.
+// (first in table order), or none. A migrate step switches to its
+// version's tables.
 func TestChecksAgreeWithCore(t *testing.T) {
 	s := readSpec(t)
 	for _, c := range s.Cases {
+		tables := s.Tables
 		for i, step := range c.Steps {
+			if r := c.Outcome.Refused; r != nil && r.Step < i {
+				break
+			}
+			if step.Migrate != "" {
+				if v, ok := s.Version(step.Migrate); ok {
+					tables = v
+				}
+				continue
+			}
 			if step.Insert == "" {
 				continue
 			}
-			tb, ok := s.Named(step.Insert)
+			tb, ok := Find(tables, step.Insert)
+			if !ok && c.Outcome.Refused != nil && c.Outcome.Refused.Reason == "unknown-table" {
+				continue
+			}
 			if !ok {
 				t.Fatalf("%s: no table %s", c.ID, step.Insert)
 			}

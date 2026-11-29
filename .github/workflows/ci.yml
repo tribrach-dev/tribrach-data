@@ -64,4 +64,6 @@ jobs:
           ref: ${{ steps.parking.outputs.rev }}
           path: core-parking
       - name: The parking example's cases match core's export
-        run: diff core-parking/examples/parking-postgres/exported/parking.tables.json examples/parking-postgres/core/parking.tables.json
+        run: |
+          diff core-parking/examples/parking-postgres/exported/parking.tables.json examples/parking-postgres/core/parking.tables.json
+          diff core-parking/examples/parking-postgres/exported/parking-migrate.tables.json examples/parking-postgres/core/parking-migrate.tables.json

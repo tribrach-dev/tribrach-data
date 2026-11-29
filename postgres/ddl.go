@@ -9,6 +9,7 @@ package postgres
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/tribrach-dev/tribrach-data/table"
@@ -63,11 +64,9 @@ type Names struct {
 	NotNull map[string]string
 }
 
-// constraintName fits a name in PostgreSQL's 63 bytes. A leading number
-// keeps CHECKs in table order: PostgreSQL tests them alphabetically by
-// name, so when a row breaks one check the store names it as core does.
-func constraintName(k int, kind, rest string) string {
-	n := fmt.Sprintf("%03d %s %s", k, kind, rest)
+// constraintName fits a name in PostgreSQL's 63 bytes.
+func constraintName(kind, rest string) string {
+	n := kind + " " + rest
 	for len(n) > 63 {
 		r := []rune(n)
 		n = string(r[:len(r)-1])
@@ -75,51 +74,89 @@ func constraintName(k int, kind, rest string) string {
 	return n
 }
 
-// DDL returns the CREATE TABLE statements for the tables, in order (so a
-// foreign key's target comes first), and the constraint names. Checks
-// whose capability PostgreSQL lacks are left out: the app's decoders run
-// them.
-func DDL(tables []table.Table) ([]string, Names, error) {
+// checkName names a CHECK constraint. A leading number keeps a table's
+// CHECKs in table order: PostgreSQL tests them alphabetically by name, so
+// when a row breaks one check the store names it as core does. Keys need
+// no number: PostgreSQL tests every CHECK before any key, and the primary
+// key before unique keys, as core does.
+func checkName(k int, id string) string { return constraintName(fmt.Sprintf("%03d check", k), id) }
+
+// An item is one rule of a table as PostgreSQL holds it, in core's order:
+// checks in table order (a notNull as the column's NOT NULL, a check the
+// store can't enforce as an app check), then the primary key, unique keys
+// and foreign keys.
+type item struct {
+	kind string // "notNull", "check", "app", "pk", "unique", "fk"
+	name string // the constraint's name; empty for notNull and app
+	def  string // the SQL after CONSTRAINT name
+	col  string // notNull: the column
+	chk  table.Check
+}
+
+// sig identifies an item by what it enforces, not its name, so a
+// migration can tell which rules a table keeps.
+func (it item) sig() string {
+	switch it.kind {
+	case "notNull":
+		return "notNull " + it.col
+	case "app":
+		return "app " + it.chk.ID
+	}
+	return it.kind + " " + it.def
+}
+
+type tableLayout struct {
+	t     table.Table
+	cols  []string // column definitions, without NOT NULL
+	items []item
+}
+
+// layout lays out every table's columns and rules, naming constraints as
+// DDL does, and fills names.
+func layout(tables []table.Table) ([]tableLayout, Names, error) {
 	names := Names{map[string]string{}, map[string]table.Refusal{},
 		map[string][2]table.Refusal{}, map[string]string{}}
-	var out []string
-	k := 0
-	next := func() int { k++; return k }
+	var out []tableLayout
 	for _, t := range tables {
-		store, _ := table.Split(t.Checks, Capabilities)
-		var parts []string
+		l := tableLayout{t: t}
+		k := 0
 		for _, c := range t.Columns {
 			ty := columnType(c.Kind)
 			if ty == "" {
 				return nil, names, fmt.Errorf("TRD0201 %s.%s has kind %q, which PostgreSQL has no column type for; Lean: Tribrach.Table.Kind; fix: use bool, int, text, instant or json", t.Name, c.Name, c.Kind)
 			}
-			parts = append(parts, Ident(c.Name)+" "+ty)
+			l.cols = append(l.cols, Ident(c.Name)+" "+ty)
 		}
-		for _, c := range store {
-			if c.Kind == "notNull" {
+		for _, c := range t.Checks {
+			switch {
+			case !slices.Contains(Capabilities, c.Needs):
+				l.items = append(l.items, item{kind: "app", chk: c})
+			case c.Kind == "notNull":
 				names.NotNull[t.Name+"."+c.Column] = c.ID
-				continue
+				l.items = append(l.items, item{kind: "notNull", col: c.Column, chk: c})
+			default:
+				expr, err := checkSQL(c)
+				if err != nil {
+					return nil, names, fmt.Errorf("TRD0202 %s: %w; Lean: Tribrach.Table.Check", c.ID, err)
+				}
+				k++
+				n := checkName(k, c.ID)
+				names.Checks[n] = c.ID
+				l.items = append(l.items, item{kind: "check", name: n, def: "CHECK (" + expr + ")", chk: c})
 			}
-			expr, err := checkSQL(c)
-			if err != nil {
-				return nil, names, fmt.Errorf("TRD0202 %s: %w; Lean: Tribrach.Table.Check", c.ID, err)
-			}
-			n := constraintName(next(), "check", c.ID)
-			names.Checks[n] = c.ID
-			parts = append(parts, "CONSTRAINT "+Ident(n)+" CHECK ("+expr+")")
 		}
 		if len(t.PrimaryKey) > 0 {
-			n := constraintName(next(), "pk", t.Name)
+			n := constraintName("pk", t.Name)
 			names.Keys[n] = table.Refusal{Reason: "primary-key", Detail: strings.Join(t.PrimaryKey, ",")}
-			parts = append(parts, "CONSTRAINT "+Ident(n)+" PRIMARY KEY ("+idents(t.PrimaryKey)+")")
+			l.items = append(l.items, item{kind: "pk", name: n, def: "PRIMARY KEY (" + idents(t.PrimaryKey) + ")"})
 		}
 		for _, u := range t.Unique {
-			n := constraintName(next(), "unique", t.Name+"."+strings.Join(u, ","))
+			n := constraintName("unique", t.Name+"."+strings.Join(u, ","))
 			names.Keys[n] = table.Refusal{Reason: "unique", Detail: strings.Join(u, ",")}
-			parts = append(parts, "CONSTRAINT "+Ident(n)+" UNIQUE ("+idents(u)+")")
+			l.items = append(l.items, item{kind: "unique", name: n, def: "UNIQUE (" + idents(u) + ")"})
 		}
 		for _, fk := range t.ForeignKeys {
-			n := constraintName(next(), "fk", t.Name+"."+strings.Join(fk.Columns, ",")+"->"+fk.Table)
+			n := constraintName("fk", t.Name+"."+strings.Join(fk.Columns, ",")+"->"+fk.Table)
 			names.ForeignKeys[n] = [2]table.Refusal{
 				{Reason: "foreign-key", Detail: strings.Join(fk.Columns, ",") + "->" + fk.Table},
 				{Reason: "restrict", Detail: t.Name + "." + strings.Join(fk.Columns, ",") + "->" + fk.Table},
@@ -128,21 +165,46 @@ func DDL(tables []table.Table) ([]string, Names, error) {
 			if rule == "" {
 				return nil, names, fmt.Errorf("TRD0203 %s: delete rule %q isn't restrict, cascade or setNull; Lean: Tribrach.Table.OnDelete", n, fk.OnDelete)
 			}
-			parts = append(parts, "CONSTRAINT "+Ident(n)+" FOREIGN KEY ("+idents(fk.Columns)+") REFERENCES "+
-				Ident(fk.Table)+" ("+idents(fk.RefColumns)+") ON DELETE "+rule)
+			l.items = append(l.items, item{kind: "fk", name: n, def: "FOREIGN KEY (" + idents(fk.Columns) + ") REFERENCES " +
+				Ident(fk.Table) + " (" + idents(fk.RefColumns) + ") ON DELETE " + rule})
 		}
-		cols := map[string]bool{}
-		for _, c := range store {
-			if c.Kind == "notNull" {
-				cols[c.Column] = true
+		out = append(out, l)
+	}
+	return out, names, nil
+}
+
+// create is the CREATE TABLE statement for a laid-out table.
+func (l tableLayout) create() string {
+	parts := slices.Clone(l.cols)
+	for _, it := range l.items {
+		if it.kind == "notNull" {
+			for i, c := range l.t.Columns {
+				if c.Name == it.col && !strings.HasSuffix(parts[i], " NOT NULL") {
+					parts[i] += " NOT NULL"
+				}
 			}
 		}
-		for i, c := range t.Columns {
-			if cols[c.Name] {
-				parts[i] += " NOT NULL"
-			}
+	}
+	for _, it := range l.items {
+		if it.name != "" {
+			parts = append(parts, "CONSTRAINT "+Ident(it.name)+" "+it.def)
 		}
-		out = append(out, "CREATE TABLE "+Ident(t.Name)+" (\n  "+strings.Join(parts, ",\n  ")+"\n)")
+	}
+	return "CREATE TABLE " + Ident(l.t.Name) + " (\n  " + strings.Join(parts, ",\n  ") + "\n)"
+}
+
+// DDL returns the CREATE TABLE statements for the tables, in order (so a
+// foreign key's target comes first), and the constraint names. Checks
+// whose capability PostgreSQL lacks are left out: the app's decoders run
+// them.
+func DDL(tables []table.Table) ([]string, Names, error) {
+	ls, names, err := layout(tables)
+	if err != nil {
+		return nil, names, err
+	}
+	var out []string
+	for _, l := range ls {
+		out = append(out, l.create())
 	}
 	return out, names, nil
 }

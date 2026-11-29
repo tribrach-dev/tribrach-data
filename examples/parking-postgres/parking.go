@@ -4,8 +4,9 @@
 //
 // Core proves the model keeps every stored session paid, priced and
 // uniquely identified, and exports the rows the model stores plus rows a
-// faulty writer might send. Here each case runs on a real database, which
-// must reach the same rows or refuse the same step for the same reason.
+// faulty writer might send, and the cases of version 2's expand and
+// contract migrations. Here each case runs on a real database, which must
+// reach the same rows or refuse the same step for the same reason.
 // Two invariants span rows or columns, so no constraint holds them; after
 // each model case a query looks for stored sessions that break them.
 package parking
@@ -25,8 +26,15 @@ import (
 //go:embed core/parking.tables.json
 var tablesJSON []byte
 
+//go:embed core/parking-migrate.tables.json
+var migrateJSON []byte
+
 // Spec reads the embedded tables and cases.
 func Spec() (*table.Spec, error) { return table.Read(tablesJSON) }
+
+// MigrationSpec reads the version 2 migration's cases: version 1 and 2
+// writers mixed with the expand, contract and rollback migrations.
+func MigrationSpec() (*table.Spec, error) { return table.Read(migrateJSON) }
 
 // Zone rates in cents per 15 minutes, as in core's Parking.Meters.zones.
 var rates = map[string]int{"A1": 125, "B2": 75, "C3": 50}
@@ -78,6 +86,20 @@ type CaseResult struct {
 // invariant queries on the rows they stored.
 func Run(ctx context.Context, db postgres.Beginner) ([]CaseResult, error) {
 	s, err := Spec()
+	if err != nil {
+		return nil, err
+	}
+	var out []CaseResult
+	for _, c := range s.Cases {
+		out = append(out, runCase(ctx, db, s, c))
+	}
+	return out, nil
+}
+
+// RunMigration replays every migration case: PostgreSQL runs the ALTER
+// statements postgres.MigrationSQL writes for each phase.
+func RunMigration(ctx context.Context, db postgres.Beginner) ([]CaseResult, error) {
+	s, err := MigrationSpec()
 	if err != nil {
 		return nil, err
 	}
