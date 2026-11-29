@@ -69,6 +69,25 @@ leaves `unknown`, now `tested`, or `refuted` with the failing cases. A
 database failure leaves a claim `unknown`: it says nothing about the
 rules.
 
+### Backfill under concurrent writes
+
+`backfill.go` runs core's backfill model (`ParkingStore/Backfill.lean`) as
+SQL: a worker fills a new column chunk by chunk (read, one UPDATE, a
+marker in its own transaction) while the application inserts and extends
+sessions. The tests show on PostgreSQL what core finds by search and
+proves:
+
+- an unguarded UPDATE puts an extension's old length back (the lost
+  update); with `WHERE version = $read` it doesn't;
+- a guarded UPDATE racing an open extension waits for the row, re-checks
+  its WHERE against the committed row and skips it (READ COMMITTED);
+- a worker that dies before storing the marker is resumed by the next one,
+  which writes the chunk again harmlessly and finishes;
+- after the marker reaches the end, a version 1 writer still running
+  leaves rows the validation query finds (`Unvalidated`), so `Contract`
+  refuses (`TRD0701`); `SET NOT NULL` alone would catch the missing value
+  but not the stale one.
+
 ## Diagnostics
 
 | Code | Meaning |
@@ -86,6 +105,7 @@ rules.
 | TRD0401 | Tests need `TRIBRACH_POSTGRES_URL` (CI sets `TRIBRACH_REQUIRE_POSTGRES`) |
 | TRD0402 | `postgres/testdata/tables.sql` is out of date |
 | TRD0403 | A case's outcome on the database differs from core's |
+| TRD0701 | A backfilled column isn't validated, so it can't be made required |
 
 ## Licence
 
