@@ -26,6 +26,20 @@ jobs:
           name: stores
           path: stores
 
+  squawk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The committed squawk report is what the pinned squawk says
+        working-directory: examples/linter-postgres
+        run: |
+          pip install --quiet "squawk-cli==$(cat SQUAWK_VERSION)"
+          squawk --reporter json migrations/*.sql > "$RUNNER_TEMP/squawk.json" || true
+          diff <(python -m json.tool "$RUNNER_TEMP/squawk.json") <(python -m json.tool squawk.json)
+
   postgres:
     needs: lean
     runs-on: ubuntu-latest
@@ -63,7 +77,7 @@ jobs:
           DATABASE_URL: postgres://postgres:tribrach@localhost:5432/postgres
         run: |
           status=0
-          for plan in stores/postgres/plans/*.json; do
+          for plan in stores/postgres/plans/*.json examples/linter-postgres/expected/probes.plan.json; do
             echo "::group::$plan"
             "$RUNNER_TEMP/tribrach-run" -dialect stores/postgres/dialect.json -plan "$plan" \
               -out "$RUNNER_TEMP/$(basename "$plan" .json).run.json" || status=1

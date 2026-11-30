@@ -8,6 +8,9 @@ It holds no drivers. It is a Lean package on core that writes, per store:
 
 - `stores/<store>/dialect.json`: how the store spells core's tables and
   reports refusals (`tribrach.store-dialect.v1`);
+- `stores/<store>/facets.json`: the operational facets of schema changes, a
+  statement catalog, and mappings from existing migration linters onto the
+  facets (`tribrach.store-facets.v1`);
 - `stores/<store>/plans/*.json`: run plans (`tribrach.store-plan.v1`) made
   by core's plan generator from core's own cases.
 
@@ -15,9 +18,13 @@ The language instruments run the plans. tribrach-go's `tribrach-run` runs
 them on PostgreSQL; CI here runs every plan on each supported server and
 fails if any case disagrees with core.
 
-| Store | Dialect | Plans |
-| --- | --- | --- |
-| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` (`TribrachData/Postgres/Dialect.lean`) | `tables.json`: core's table suite, 48 cases |
+| Store | Dialect | Facets and linters | Plans |
+| --- | --- | --- | --- |
+| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` | `stores/postgres/facets.json`: 10 facets, 12 catalog rules, squawk 2.74 | `tables.json`: core's table suite, 48 cases |
+
+`examples/linter-postgres` works the linter path end to end: squawk's
+report on a set of migrations becomes evidence claims, and a probe plan
+checks the catalog's locks and rewrites on each server.
 
 ## Working on it
 

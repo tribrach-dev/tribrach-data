@@ -14,11 +14,20 @@ by running the plans in `stores/postgres/plans` on each supported server.
   on the server's own naming. A not-null failure is reported by column, as
   `<table>.<column>`.
 * Text keys sort with `COLLATE "C"`, which is code-point order for UTF-8.
+* Probes: `locks` gives the strongest lock mode granted on a table, to any
+  session. `rewrite` says whether a table's storage was rewritten since the
+  session saved `relfilenode`s with `snapshot` (a rewrite gives the table a
+  new one), so a plan runs `snapshot` before the statement it probes.
 -/
 
 namespace TribrachData.Postgres
 
 open Tribrach StoreDialect
+
+/-- What a plan runs, on the session it probes, before a statement whose
+rewrite it asks about. -/
+def snapshot : String :=
+  "CREATE TEMP TABLE tribrach_snapshot AS SELECT oid, relfilenode FROM pg_class WHERE relkind IN ('r', 'p', 'm')"
 
 def dialect : StoreDialect := {
   store := "postgres", id := "postgres.v1", servers := ">=13 <18"
@@ -57,8 +66,11 @@ def dialect : StoreDialect := {
     { code := "42703", reason := "unknown-column", lookup := false },
     { code := "42P01", reason := "unknown-table", lookup := false }]
   probes := {
-    locks := "SELECT mode FROM pg_locks WHERE locktype = 'relation' AND relation = $1::regclass AND granted ORDER BY mode"
-    rewrite := "SELECT pg_relation_filenode($1::regclass)"
+    locks := "SELECT mode FROM pg_locks WHERE locktype = 'relation' AND relation = $1::regclass AND granted " ++
+      "ORDER BY array_position(ARRAY['AccessShareLock', 'RowShareLock', 'RowExclusiveLock', " ++
+      "'ShareUpdateExclusiveLock', 'ShareLock', 'ShareRowExclusiveLock', 'ExclusiveLock', 'AccessExclusiveLock'], mode) DESC LIMIT 1"
+    rewrite := "SELECT c.relfilenode <> s.relfilenode FROM pg_class c JOIN tribrach_snapshot s ON s.oid = c.oid " ++
+      "WHERE c.oid = $1::regclass"
     invalidIndexes := "SELECT indexrelid::regclass::text FROM pg_index WHERE NOT indisvalid ORDER BY 1" } }
 
 #guard dialect.issues.isEmpty
