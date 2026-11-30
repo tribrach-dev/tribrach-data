@@ -5,7 +5,7 @@ defaultTargets = ["TribrachData", "stores"]
 [[require]]
 name = "tribrach"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "091d618b7511eb1a44e52d64454be66a112fe425"
+rev = "f9731224b87993d7e455ca6f2b7f8f7eadf49550"
 
 [[lean_lib]]
 name = "TribrachData"
