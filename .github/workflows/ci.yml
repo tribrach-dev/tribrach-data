@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: lake build
+      - name: Committed store files match the Lean
+        run: lake exe stores
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stores
+          path: stores
+
+  postgres:
+    needs: lean
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["13", "14", "15", "16", "17"]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: tribrach
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the pinned runner
+        id: runner
+        run: echo "rev=$(cat tools/TRIBRACH_GO_REV)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: tribrach-dev/tribrach-go
+          ref: ${{ steps.runner.outputs.rev }}
+          path: tribrach-go
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tribrach-go/store/postgres/go.mod
+          cache-dependency-path: tribrach-go/store/postgres/go.sum
+      - name: Build tribrach-run
+        working-directory: tribrach-go/store/postgres
+        run: go build -o "$RUNNER_TEMP/tribrach-run" ./cmd/tribrach-run
+      - name: Run every PostgreSQL plan on PostgreSQL ${{ matrix.postgres }}
+        env:
+          DATABASE_URL: postgres://postgres:tribrach@localhost:5432/postgres
+        run: |
+          status=0
+          for plan in stores/postgres/plans/*.json; do
+            echo "::group::$plan"
+            "$RUNNER_TEMP/tribrach-run" -dialect stores/postgres/dialect.json -plan "$plan" \
+              -out "$RUNNER_TEMP/$(basename "$plan" .json).run.json" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runs-postgres-${{ matrix.postgres }}
+          path: ${{ runner.temp }}/*.run.json
