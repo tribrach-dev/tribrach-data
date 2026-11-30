@@ -19,7 +19,8 @@ type Claim struct {
 
 // Report writes the results as tribrach.evidence.v1, with the section and
 // subjects core's example report uses for the same claims, so `lake exe
-// report diff` matches them. A database failure leaves a claim unknown:
+// report diff` matches them. The host claim replays core's host vectors
+// against Persist, which needs no database. A database failure leaves a claim unknown:
 // it shows nothing about the rules. A wrong outcome refutes it.
 func Report(results []CaseResult, server string) ([]byte, error) {
 	claims := []Claim{
@@ -27,9 +28,10 @@ func Report(results []CaseResult, server string) ([]byte, error) {
 		queryClaim(results, server, "paid", "Stored sessions' authorizations match their amount and currency, which spans two rows and no constraint holds."),
 		queryClaim(results, server, "priced", "Stored sessions' expiry and charge follow from the zone and length, which spans columns and no constraint holds."),
 	}
+	host := hostClaim()
 	order := []string{"refuted", "unknown", "assumed", "observed", "tested", "checked", "proved"}
 	level := "proved"
-	for _, c := range claims {
+	for _, c := range append(slices.Clone(claims), host) {
 		if slices.Index(order, c.Level) < slices.Index(order, level) {
 			level = c.Level
 		}
@@ -40,6 +42,7 @@ func Report(results []CaseResult, server string) ([]byte, error) {
 		"level":  level,
 		"sections": []map[string]any{
 			{"name": "In a database", "claims": claims},
+			{"name": "In host code", "claims": []Claim{host}},
 		},
 	}
 	return json.MarshalIndent(doc, "", "  ")

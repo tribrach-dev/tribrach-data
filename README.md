@@ -69,6 +69,17 @@ leaves `unknown`, now `tested`, or `refuted` with the failing cases. A
 database failure leaves a claim `unknown`: it says nothing about the
 rules.
 
+The same example also checks host code against the same model.
+`store.go` has `Persist`, the store layer core's `Parking.Store.persist`
+models, linked to it by `//tribrach:link` with its stamp
+(`tribrach.manifest.json` is core's `exported/parking.manifest.json`).
+`go vet -vettool=tribrach-vet` checks that it stays pure and that its stamp
+is the model's, and `TestStoreMatchesModel` replays core's
+`exported/parking.vectors.json` (`parking.store.v1`, the same scenarios as
+the model's table cases) against it. The report adds that replay as the
+"host replay" claim, so the SQL replay and the code replay are judged
+against one model.
+
 ## Diagnostics
 
 | Code | Meaning |

@@ -36,6 +36,10 @@ jobs:
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
           go vet ./...
           go test -v ./...
+      - name: Host code links (go vet with tribrach-go's analyzer)
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/tribrach-dev/tribrach-go/cmd/tribrach-vet@$(go list -m -f '{{.Version}}' github.com/tribrach-dev/tribrach-go)"
+          go vet -vettool="$RUNNER_TEMP/bin/tribrach-vet" ./...
       - name: Parking sessions report (tribrach.evidence.v1)
         run: |
           go run ./examples/parking-postgres/cmd/parking-report > "$RUNNER_TEMP/parking-report.json"
@@ -64,4 +68,7 @@ jobs:
           ref: ${{ steps.parking.outputs.rev }}
           path: core-parking
       - name: The parking example's cases match core's export
-        run: diff core-parking/examples/parking-postgres/exported/parking.tables.json examples/parking-postgres/core/parking.tables.json
+        run: |
+          diff core-parking/examples/parking-postgres/exported/parking.tables.json examples/parking-postgres/core/parking.tables.json
+          diff core-parking/examples/parking-postgres/exported/parking.vectors.json examples/parking-postgres/core/parking.vectors.json
+          diff core-parking/examples/parking-postgres/exported/parking.manifest.json examples/parking-postgres/tribrach.manifest.json

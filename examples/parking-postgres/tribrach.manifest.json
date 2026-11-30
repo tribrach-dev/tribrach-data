@@ -1,0 +1,8 @@
+{"package": "parking-postgres",
+ "links":
+ [{"symbol":
+   "github.com/tribrach-dev/tribrach-data/examples/parking-postgres.Persist",
+   "stamp": "2001763dacb568d7",
+   "owner": "tribrach.go",
+   "lean": "Parking.Store.persist"}],
+ "format": "tribrach.manifest.v1"}
