@@ -1,0 +1,1237 @@
+{"store": "postgres",
+ "source": "tribrach tests/conformance/tables.json (Tribrach.TableSuite)",
+ "setup":
+ ["CREATE TABLE \"zones\" (\"id\" TEXT NOT NULL, \"name\" TEXT NOT NULL, \"rate\" BIGINT NOT NULL, \"kind\" TEXT NOT NULL, \"opened\" BIGINT, CONSTRAINT \"zones_pkey\" PRIMARY KEY (\"id\"), CONSTRAINT \"zones_c1\" CHECK (\"id\" ~ '^[a-z0-9][a-z0-9-]*$'), CONSTRAINT \"zones_c2\" CHECK (char_length(\"name\") >= 1 AND char_length(\"name\") <= 40), CONSTRAINT \"zones_c3\" CHECK (\"rate\" >= 0 AND \"rate\" <= 10000), CONSTRAINT \"zones_c4\" CHECK (\"kind\" IN ('street', 'garage')), CONSTRAINT \"zones_c5\" CHECK (\"opened\" >= -62167219200 AND \"opened\" <= 253402300799))",
+  "CREATE TABLE \"sessions\" (\"id\" TEXT NOT NULL, \"zone\" TEXT NOT NULL, \"plate\" TEXT NOT NULL, \"minutes\" BIGINT NOT NULL, \"started\" BIGINT NOT NULL, \"version\" BIGINT NOT NULL, \"meta\" JSONB, CONSTRAINT \"sessions_pkey\" PRIMARY KEY (\"id\"), CONSTRAINT \"sessions_u1\" UNIQUE (\"zone\", \"plate\", \"started\"), CONSTRAINT \"sessions_f1\" FOREIGN KEY (\"zone\") REFERENCES \"zones\" (\"id\") ON DELETE CASCADE, CONSTRAINT \"sessions_c1\" CHECK (\"id\" ~ '^[0-9a-f]{8}$'), CONSTRAINT \"sessions_c2\" CHECK (\"zone\" ~ '^[a-z0-9][a-z0-9-]*$'), CONSTRAINT \"sessions_c3\" CHECK (char_length(\"plate\") >= 2 AND char_length(\"plate\") <= 8), CONSTRAINT \"sessions_c4\" CHECK (\"plate\" ~ '^[A-Z0-9]+$'), CONSTRAINT \"sessions_c5\" CHECK (\"minutes\" >= 15 AND \"minutes\" <= 240), CONSTRAINT \"sessions_c6\" CHECK (\"minutes\" % 15 = 0), CONSTRAINT \"sessions_c7\" CHECK (\"started\" >= -62167219200 AND \"started\" <= 253402300799), CONSTRAINT \"sessions_c8\" CHECK (\"version\" = 2))",
+  "CREATE TABLE \"receipts\" (\"id\" TEXT NOT NULL, \"session\" TEXT NOT NULL, \"amount\" BIGINT NOT NULL, \"paid\" BOOLEAN NOT NULL, CONSTRAINT \"receipts_pkey\" PRIMARY KEY (\"id\"), CONSTRAINT \"receipts_f1\" FOREIGN KEY (\"session\") REFERENCES \"sessions\" (\"id\") ON DELETE RESTRICT, CONSTRAINT \"receipts_c1\" CHECK (\"id\" ~ '^[0-9a-f]{8}$'), CONSTRAINT \"receipts_c2\" CHECK (\"session\" ~ '^[0-9a-f]{8}$'), CONSTRAINT \"receipts_c3\" CHECK (\"amount\" >= 0))",
+  "CREATE TABLE \"notes\" (\"id\" BIGINT NOT NULL, \"zone\" TEXT, \"text\" TEXT NOT NULL, CONSTRAINT \"notes_pkey\" PRIMARY KEY (\"id\"), CONSTRAINT \"notes_f1\" FOREIGN KEY (\"zone\") REFERENCES \"zones\" (\"id\") ON DELETE SET NULL, CONSTRAINT \"notes_c1\" CHECK (\"id\" >= 1), CONSTRAINT \"notes_c2\" CHECK (\"zone\" ~ '^[a-z0-9][a-z0-9-]*$'), CONSTRAINT \"notes_c3\" CHECK (char_length(\"text\") >= 1 AND char_length(\"text\") <= 200))"],
+ "servers": ">=13 <18",
+ "format": "tribrach.store-plan.v1",
+ "dialect": "postgres.v1",
+ "claim":
+ {"subject": "postgres.v1",
+  "statement":
+  "PostgreSQL keeps core's table rules: checks, keys, foreign keys and delete rules",
+  "section": "Stores"},
+ "cases":
+ [{"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": [null, "Harbour", 250, "street", 1767225600],
+     "expect":
+     {"refused": {"reason": "check", "detail": "zones.id.notNull"},
+      "constraint": "zones.id",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "zones.id.notNull",
+   "about": "a row that breaks zones.id.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["!", "Harbour", 250, "street", 1767225600],
+     "expect":
+     {"refused": {"reason": "check", "detail": "zones.id.pattern"},
+      "constraint": "zones_c1",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "zones.id.pattern",
+   "about": "a row that breaks zones.id.pattern is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", null, 250, "street", 1767225600],
+     "expect":
+     {"refused": {"reason": "check", "detail": "zones.name.notNull"},
+      "constraint": "zones.name",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "zones.name.notNull",
+   "about": "a row that breaks zones.name.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "", 250, "street", 1767225600],
+     "expect":
+     {"refused": {"reason": "check", "detail": "zones.name.length"},
+      "constraint": "zones_c2",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "zones.name.length",
+   "about": "a row that breaks zones.name.length is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", null, "street", 1767225600],
+     "expect":
+     {"refused": {"reason": "check", "detail": "zones.rate.notNull"},
+      "constraint": "zones.rate",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "zones.rate.notNull",
+   "about": "a row that breaks zones.rate.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", -1, "street", 1767225600],
+     "expect":
+     {"refused": {"reason": "check", "detail": "zones.rate.range"},
+      "constraint": "zones_c3",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "zones.rate.range",
+   "about": "a row that breaks zones.rate.range is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, null, 1767225600],
+     "expect":
+     {"refused": {"reason": "check", "detail": "zones.kind.notNull"},
+      "constraint": "zones.kind",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "zones.kind.notNull",
+   "about": "a row that breaks zones.kind.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "none-of-these", 1767225600],
+     "expect":
+     {"refused": {"reason": "check", "detail": "zones.kind.oneOf"},
+      "constraint": "zones_c4",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "zones.kind.oneOf",
+   "about": "a row that breaks zones.kind.oneOf is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", -62167219201],
+     "expect":
+     {"refused": {"reason": "check", "detail": "zones.opened.range"},
+      "constraint": "zones_c5",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "zones.opened.range",
+   "about": "a row that breaks zones.opened.range is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     [null,
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.id.notNull"},
+      "constraint": "sessions.id",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "sessions.id.notNull",
+   "about": "a row that breaks sessions.id.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["!",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.id.pattern"},
+      "constraint": "sessions_c1",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "sessions.id.pattern",
+   "about": "a row that breaks sessions.id.pattern is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      null,
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.zone.notNull"},
+      "constraint": "sessions.zone",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "sessions.zone.notNull",
+   "about": "a row that breaks sessions.zone.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "!",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.zone.pattern"},
+      "constraint": "sessions_c2",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "sessions.zone.pattern",
+   "about": "a row that breaks sessions.zone.pattern is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      null,
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.plate.notNull"},
+      "constraint": "sessions.plate",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "sessions.plate.notNull",
+   "about": "a row that breaks sessions.plate.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "A",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.plate.length"},
+      "constraint": "sessions_c3",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "sessions.plate.length",
+   "about": "a row that breaks sessions.plate.length is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "a b",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.plate.pattern"},
+      "constraint": "sessions_c4",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "sessions.plate.pattern",
+   "about": "a row that breaks sessions.plate.pattern is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      null,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.minutes.notNull"},
+      "constraint": "sessions.minutes",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "sessions.minutes.notNull",
+   "about": "a row that breaks sessions.minutes.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      14,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.minutes.range"},
+      "constraint": "sessions_c5",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "sessions.minutes.range",
+   "about": "a row that breaks sessions.minutes.range is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      61,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.minutes.multipleOf"},
+      "constraint": "sessions_c6",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "sessions.minutes.multipleOf",
+   "about": "a row that breaks sessions.minutes.multipleOf is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      null,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.started.notNull"},
+      "constraint": "sessions.started",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "sessions.started.notNull",
+   "about": "a row that breaks sessions.started.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      -62167219201,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.started.range"},
+      "constraint": "sessions_c7",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "sessions.started.range",
+   "about": "a row that breaks sessions.started.range is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      null,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.version.notNull"},
+      "constraint": "sessions.version",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "sessions.version.notNull",
+   "about": "a row that breaks sessions.version.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      3,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.version.equals"},
+      "constraint": "sessions_c8",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "sessions.version.equals",
+   "about": "a row that breaks sessions.version.equals is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params": ["0000a1b2", "harbour", "AB12CD", 60, 1767268800, 2, "x"],
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "sessions.meta.shape",
+   "about":
+   "a row that breaks sessions.meta.shape is refused (the app enforces this check, so the store accepts the row)"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": [null, "0000a1b2", 250, true],
+     "expect":
+     {"refused": {"reason": "check", "detail": "receipts.id.notNull"},
+      "constraint": "receipts.id",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "receipts.id.notNull",
+   "about": "a row that breaks receipts.id.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["!", "0000a1b2", 250, true],
+     "expect":
+     {"refused": {"reason": "check", "detail": "receipts.id.pattern"},
+      "constraint": "receipts_c1",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "receipts.id.pattern",
+   "about": "a row that breaks receipts.id.pattern is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["00000001", null, 250, true],
+     "expect":
+     {"refused": {"reason": "check", "detail": "receipts.session.notNull"},
+      "constraint": "receipts.session",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "receipts.session.notNull",
+   "about": "a row that breaks receipts.session.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["00000001", "!", 250, true],
+     "expect":
+     {"refused": {"reason": "check", "detail": "receipts.session.pattern"},
+      "constraint": "receipts_c2",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "receipts.session.pattern",
+   "about": "a row that breaks receipts.session.pattern is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["00000001", "0000a1b2", null, true],
+     "expect":
+     {"refused": {"reason": "check", "detail": "receipts.amount.notNull"},
+      "constraint": "receipts.amount",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "receipts.amount.notNull",
+   "about": "a row that breaks receipts.amount.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["00000001", "0000a1b2", -1, true],
+     "expect":
+     {"refused": {"reason": "check", "detail": "receipts.amount.range"},
+      "constraint": "receipts_c3",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "receipts.amount.range",
+   "about": "a row that breaks receipts.amount.range is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["00000001", "0000a1b2", 250, null],
+     "expect":
+     {"refused": {"reason": "check", "detail": "receipts.paid.notNull"},
+      "constraint": "receipts.paid",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "receipts.paid.notNull",
+   "about": "a row that breaks receipts.paid.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"notes\" (\"id\", \"zone\", \"text\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": [null, "harbour", "Gate closes at 22:00"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "notes.id.notNull"},
+      "constraint": "notes.id",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "notes.id.notNull",
+   "about": "a row that breaks notes.id.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"notes\" (\"id\", \"zone\", \"text\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": [0, "harbour", "Gate closes at 22:00"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "notes.id.range"},
+      "constraint": "notes_c1",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "notes.id.range",
+   "about": "a row that breaks notes.id.range is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"notes\" (\"id\", \"zone\", \"text\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": [1, "!", "Gate closes at 22:00"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "notes.zone.pattern"},
+      "constraint": "notes_c2",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "notes.zone.pattern",
+   "about": "a row that breaks notes.zone.pattern is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"notes\" (\"id\", \"zone\", \"text\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": [1, "harbour", null],
+     "expect":
+     {"refused": {"reason": "check", "detail": "notes.text.notNull"},
+      "constraint": "notes.text",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "notes.text.notNull",
+   "about": "a row that breaks notes.text.notNull is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"notes\" (\"id\", \"zone\", \"text\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": [1, "harbour", ""],
+     "expect":
+     {"refused": {"reason": "check", "detail": "notes.text.length"},
+      "constraint": "notes_c3",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "notes.text.length",
+   "about": "a row that breaks notes.text.length is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["old-mill", "Old Mill", 0, "garage"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\") VALUES ($1, $2, $3, $4, $5, $6)",
+     "session": "main",
+     "params": ["0000a1b3", "harbour", "ZZ9", 15, 1767268800, 2],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\") VALUES ($1, $2, $3, $4, $5, $6)",
+     "session": "main",
+     "params": ["0000c0de", "old-mill", "AB12CD", 240, 1767272400, 2],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["00000001", "0000a1b2", 250, true],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"notes\" (\"id\", \"zone\", \"text\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": [1, "harbour", "Gate closes at 22:00"],
+     "expect": "ok"},
+    {"sql": "INSERT INTO \"notes\" (\"id\", \"text\") VALUES ($1, $2)",
+     "session": "main",
+     "params": [2, "General note"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"name\", \"rate\", \"kind\", \"opened\" FROM \"zones\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"rate": 250,
+        "opened": 1767225600,
+        "name": "Harbour",
+        "kind": "street",
+        "id": "harbour"},
+       {"rate": 0,
+        "opened": null,
+        "name": "Old Mill",
+        "kind": "garage",
+        "id": "old-mill"}]}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"zone": "harbour",
+        "version": 2,
+        "started": 1767268800,
+        "plate": "AB12CD",
+        "minutes": 60,
+        "meta": {"tags": ["work"], "source": "app"},
+        "id": "0000a1b2"},
+       {"zone": "harbour",
+        "version": 2,
+        "started": 1767268800,
+        "plate": "ZZ9",
+        "minutes": 15,
+        "meta": null,
+        "id": "0000a1b3"},
+       {"zone": "old-mill",
+        "version": 2,
+        "started": 1767272400,
+        "plate": "AB12CD",
+        "minutes": 240,
+        "meta": null,
+        "id": "0000c0de"}]}},
+    {"sql":
+     "SELECT \"id\", \"session\", \"amount\", \"paid\" FROM \"receipts\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"session": "0000a1b2",
+        "paid": true,
+        "id": "00000001",
+        "amount": 250}]}},
+    {"sql": "SELECT \"id\", \"zone\", \"text\" FROM \"notes\" ORDER BY \"id\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"zone": "harbour", "text": "Gate closes at 22:00", "id": 1},
+       {"zone": null, "text": "General note", "id": 2}]}}],
+   "sessions": ["main"],
+   "id": "valid.rows",
+   "about": "valid rows in every table are stored in insertion order"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["harbour", "Old Mill", 0, "garage"],
+     "expect":
+     {"refused": {"reason": "primary-key", "detail": "id"},
+      "constraint": "zones_pkey",
+      "code": "23505"}}],
+   "sessions": ["main"],
+   "id": "primary-key.duplicate",
+   "about": "a second row with the same primary key is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000ffff",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect":
+     {"refused": {"reason": "unique", "detail": "zone,plate,started"},
+      "constraint": "sessions_u1",
+      "code": "23505"}}],
+   "sessions": ["main"],
+   "id": "unique.duplicate",
+   "about": "a second session for the same zone, plate and start is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\") VALUES ($1, $2, $3, $4, $5, $6)",
+     "session": "main",
+     "params": ["0000c0de", "old-mill", "AB12CD", 240, 1767272400, 2],
+     "expect":
+     {"refused": {"reason": "foreign-key", "detail": "zone->zones"},
+      "constraint": "sessions_f1",
+      "code": "23503"}}],
+   "sessions": ["main"],
+   "id": "foreign-key.missing",
+   "about": "a session in a zone that doesn't exist is refused"},
+  {"steps":
+   [{"sql": "INSERT INTO \"notes\" (\"id\", \"text\") VALUES ($1, $2)",
+     "session": "main",
+     "params": [2, "General note"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"name\", \"rate\", \"kind\", \"opened\" FROM \"zones\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"session\", \"amount\", \"paid\" FROM \"receipts\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql": "SELECT \"id\", \"zone\", \"text\" FROM \"notes\" ORDER BY \"id\"",
+     "session": "main",
+     "expect": {"rows": [{"zone": null, "text": "General note", "id": 2}]}}],
+   "sessions": ["main"],
+   "id": "foreign-key.null",
+   "about": "an optional reference left null needs no target"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"colour\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["old-mill", "Old Mill", 0, "garage", "red"],
+     "expect":
+     {"refused": {"reason": "unknown-column", "detail": "colour"},
+      "constraint": "colour",
+      "code": "42703"}}],
+   "sessions": ["main"],
+   "id": "unknown-column",
+   "about": "a row with a column the table doesn't have is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"zones\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["nowhere"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"name\", \"rate\", \"kind\", \"opened\" FROM \"zones\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"rate": 250,
+        "opened": 1767225600,
+        "name": "Harbour",
+        "kind": "street",
+        "id": "harbour"}]}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"session\", \"amount\", \"paid\" FROM \"receipts\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql": "SELECT \"id\", \"zone\", \"text\" FROM \"notes\" ORDER BY \"id\"",
+     "session": "main",
+     "expect": {"rows": []}}],
+   "sessions": ["main"],
+   "id": "delete.missing",
+   "about": "deleting a key that isn't there changes nothing"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["old-mill", "Old Mill", 0, "garage"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\") VALUES ($1, $2, $3, $4, $5, $6)",
+     "session": "main",
+     "params": ["0000a1b3", "harbour", "ZZ9", 15, 1767268800, 2],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\") VALUES ($1, $2, $3, $4, $5, $6)",
+     "session": "main",
+     "params": ["0000c0de", "old-mill", "AB12CD", 240, 1767272400, 2],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"zones\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["harbour"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"name\", \"rate\", \"kind\", \"opened\" FROM \"zones\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"rate": 0,
+        "opened": null,
+        "name": "Old Mill",
+        "kind": "garage",
+        "id": "old-mill"}]}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"zone": "old-mill",
+        "version": 2,
+        "started": 1767272400,
+        "plate": "AB12CD",
+        "minutes": 240,
+        "meta": null,
+        "id": "0000c0de"}]}},
+    {"sql":
+     "SELECT \"id\", \"session\", \"amount\", \"paid\" FROM \"receipts\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql": "SELECT \"id\", \"zone\", \"text\" FROM \"notes\" ORDER BY \"id\"",
+     "session": "main",
+     "expect": {"rows": []}}],
+   "sessions": ["main"],
+   "id": "delete.cascade",
+   "about": "deleting a zone deletes its sessions"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"notes\" (\"id\", \"zone\", \"text\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": [1, "harbour", "Gate closes at 22:00"],
+     "expect": "ok"},
+    {"sql": "INSERT INTO \"notes\" (\"id\", \"text\") VALUES ($1, $2)",
+     "session": "main",
+     "params": [2, "General note"],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"zones\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["harbour"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"name\", \"rate\", \"kind\", \"opened\" FROM \"zones\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"session\", \"amount\", \"paid\" FROM \"receipts\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql": "SELECT \"id\", \"zone\", \"text\" FROM \"notes\" ORDER BY \"id\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"zone": null, "text": "Gate closes at 22:00", "id": 1},
+       {"zone": null, "text": "General note", "id": 2}]}}],
+   "sessions": ["main"],
+   "id": "delete.set-null",
+   "about": "deleting a zone sets its notes' zone to null"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["00000001", "0000a1b2", 250, true],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"sessions\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["0000a1b2"],
+     "expect":
+     {"refused": {"reason": "restrict", "detail": "receipts.session->sessions"},
+      "constraint": "receipts_f1",
+      "code": "23503"}}],
+   "sessions": ["main"],
+   "id": "delete.restrict",
+   "about": "a session with a receipt can't be deleted"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["00000001", "0000a1b2", 250, true],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"notes\" (\"id\", \"zone\", \"text\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": [1, "harbour", "Gate closes at 22:00"],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"zones\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["harbour"],
+     "expect":
+     {"refused": {"reason": "restrict", "detail": "receipts.session->sessions"},
+      "constraint": "receipts_f1",
+      "code": "23503"}}],
+   "sessions": ["main"],
+   "id": "delete.restrict-through-cascade",
+   "about": "a cascade that reaches a restricted row is refused as a whole"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"zones\" (\"id\", \"name\", \"rate\", \"kind\", \"opened\") VALUES ($1, $2, $3, $4, $5)",
+     "session": "main",
+     "params": ["harbour", "Harbour", 250, "street", 1767225600],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params":
+     ["0000a1b2",
+      "harbour",
+      "AB12CD",
+      60,
+      1767268800,
+      2,
+      {"tags": ["work"], "source": "app"}],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"receipts\" (\"id\", \"session\", \"amount\", \"paid\") VALUES ($1, $2, $3, $4)",
+     "session": "main",
+     "params": ["00000001", "0000a1b2", 250, true],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"receipts\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["00000001"],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"zones\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["harbour"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"name\", \"rate\", \"kind\", \"opened\" FROM \"zones\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"minutes\", \"started\", \"version\", \"meta\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"session\", \"amount\", \"paid\" FROM \"receipts\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql": "SELECT \"id\", \"zone\", \"text\" FROM \"notes\" ORDER BY \"id\"",
+     "session": "main",
+     "expect": {"rows": []}}],
+   "sessions": ["main"],
+   "id": "delete.after-restrict-cleared",
+   "about": "once the receipt is gone the cascade goes through"}]}

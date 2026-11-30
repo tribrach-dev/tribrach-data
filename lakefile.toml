@@ -1,0 +1,16 @@
+name = "tribrach-data"
+defaultTargets = ["TribrachData", "stores"]
+
+# Core, pinned. Repin with `lake update tribrach` after changing rev.
+[[require]]
+name = "tribrach"
+git = "https://github.com/tribrach-dev/tribrach"
+rev = "3327249a4d132e319123c1c197b54cf0526e3893"
+
+[[lean_lib]]
+name = "TribrachData"
+
+# Writes or checks every file under stores/.
+[[lean_exe]]
+name = "stores"
+root = "Stores"

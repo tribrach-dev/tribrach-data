@@ -1,5 +1,41 @@
 # tribrach-data
 
 The data pack for [Tribrach](https://github.com/tribrach-dev/tribrach):
-store adapters, operation replay against real stores, and data contracts.
-Pre-alpha; nothing is released yet.
+what Tribrach knows about real stores, as data. Pre-alpha; nothing is
+released yet.
+
+It holds no drivers. It is a Lean package on core that writes, per store:
+
+- `stores/<store>/dialect.json`: how the store spells core's tables and
+  reports refusals (`tribrach.store-dialect.v1`);
+- `stores/<store>/plans/*.json`: run plans (`tribrach.store-plan.v1`) made
+  by core's plan generator from core's own cases.
+
+The language instruments run the plans. tribrach-go's `tribrach-run` runs
+them on PostgreSQL; CI here runs every plan on each supported server and
+fails if any case disagrees with core.
+
+| Store | Dialect | Plans |
+| --- | --- | --- |
+| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` (`TribrachData/Postgres/Dialect.lean`) | `tables.json`: core's table suite, 48 cases |
+
+## Working on it
+
+```sh
+lake build
+lake exe stores          # check the committed files
+lake exe stores write    # rewrite them after changing a dialect or the core pin
+```
+
+Core is pinned in `lakefile.toml` (`lake update tribrach` after changing the
+rev); the runner is pinned in `tools/TRIBRACH_GO_REV`. To run a plan
+yourself, from a tribrach-go checkout:
+
+```sh
+cd store/postgres
+go run ./cmd/tribrach-run -url "$DATABASE_URL" \
+  -dialect ../../../tribrach-data/stores/postgres/dialect.json \
+  -plan ../../../tribrach-data/stores/postgres/plans/tables.json
+```
+
+Formats come from core first; this repository never defines its own.
