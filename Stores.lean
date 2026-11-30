@@ -51,7 +51,8 @@ def storeFiles : Except String (List (System.FilePath × Json)) := do
   return [
     ("stores/postgres/dialect.json", Postgres.dialect.toJson),
     ("stores/postgres/facets.json", Postgres.facets.toJson),
-    ("stores/postgres/plans/tables.json", (← Postgres.tables).toJson)]
+    ("stores/postgres/plans/tables.json", (← Postgres.tables).toJson),
+    ("stores/postgres/plans/parking.json", (← Postgres.parking).toJson)]
 
 def main (args : List String) : IO UInt32 := do
   let lint ← linterFiles

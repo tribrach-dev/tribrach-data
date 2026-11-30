@@ -7,6 +7,13 @@ name = "tribrach"
 git = "https://github.com/tribrach-dev/tribrach"
 rev = "f9731224b87993d7e455ca6f2b7f8f7eadf49550"
 
+# Core's parking example (its tables and cases), from the same commit.
+[[require]]
+name = "parking-postgres"
+git = "https://github.com/tribrach-dev/tribrach"
+rev = "f9731224b87993d7e455ca6f2b7f8f7eadf49550"
+subDir = "examples/parking-postgres"
+
 [[lean_lib]]
 name = "TribrachData"
 

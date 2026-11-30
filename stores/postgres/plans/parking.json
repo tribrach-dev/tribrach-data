@@ -1,0 +1,495 @@
+{"store": "postgres",
+ "source": "tribrach examples/parking-postgres (Export.cases)",
+ "setup":
+ ["CREATE TABLE \"authorizations\" (\"id\" TEXT NOT NULL, \"amount\" BIGINT NOT NULL, \"currency\" TEXT NOT NULL, CONSTRAINT \"authorizations_pkey\" PRIMARY KEY (\"id\"), CONSTRAINT \"authorizations_c1\" CHECK (char_length(\"id\") >= 1 AND char_length(\"id\") <= 40), CONSTRAINT \"authorizations_c2\" CHECK (\"id\" ~ '^[a-z0-9][a-z0-9-]*$'), CONSTRAINT \"authorizations_c3\" CHECK (\"amount\" >= 1 AND \"amount\" <= 20000), CONSTRAINT \"authorizations_c4\" CHECK (\"currency\" = 'CAD'))",
+  "CREATE TABLE \"sessions\" (\"id\" TEXT NOT NULL, \"zone\" TEXT NOT NULL, \"plate\" TEXT NOT NULL, \"starts_at\" BIGINT NOT NULL, \"expires_at\" BIGINT NOT NULL, \"charged\" BIGINT NOT NULL, \"currency\" TEXT NOT NULL, \"auth\" TEXT NOT NULL, CONSTRAINT \"sessions_pkey\" PRIMARY KEY (\"id\"), CONSTRAINT \"sessions_u1\" UNIQUE (\"auth\"), CONSTRAINT \"sessions_f1\" FOREIGN KEY (\"auth\") REFERENCES \"authorizations\" (\"id\") ON DELETE RESTRICT, CONSTRAINT \"sessions_c1\" CHECK (char_length(\"id\") >= 1 AND char_length(\"id\") <= 40), CONSTRAINT \"sessions_c2\" CHECK (\"id\" ~ '^[a-z0-9][a-z0-9-]*$'), CONSTRAINT \"sessions_c3\" CHECK (\"zone\" IN ('A1', 'B2', 'C3')), CONSTRAINT \"sessions_c4\" CHECK (char_length(\"plate\") >= 2 AND char_length(\"plate\") <= 8), CONSTRAINT \"sessions_c5\" CHECK (\"plate\" ~ '^[A-Z0-9]+$'), CONSTRAINT \"sessions_c6\" CHECK (\"starts_at\" >= -62167219200 AND \"starts_at\" <= 253402300799), CONSTRAINT \"sessions_c7\" CHECK (\"expires_at\" >= -62167219200 AND \"expires_at\" <= 253402300799), CONSTRAINT \"sessions_c8\" CHECK (\"charged\" >= 1 AND \"charged\" <= 20000), CONSTRAINT \"sessions_c9\" CHECK (\"currency\" = 'CAD'), CONSTRAINT \"sessions_c10\" CHECK (char_length(\"auth\") >= 1 AND char_length(\"auth\") <= 40), CONSTRAINT \"sessions_c11\" CHECK (\"auth\" ~ '^[a-z0-9][a-z0-9-]*$'))"],
+ "servers": ">=13 <18",
+ "format": "tribrach.store-plan.v1",
+ "dialect": "postgres.v1",
+ "claim":
+ {"subject": "parking.store.v1 on postgres.v1",
+  "statement":
+  "PostgreSQL stores the parking example's rows and refuses its faulty writes as core does",
+  "section": "Stores"},
+ "cases":
+ [{"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-2", 1200, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1002",
+      "B2",
+      "EV42XYZ9",
+      1795721400,
+      1795735800,
+      1200,
+      "CAD",
+      "auth-2"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-3", 50, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1003", "C3", "ZZ", 1795721400, 1795722300, 50, "CAD", "auth-3"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"amount\", \"currency\" FROM \"authorizations\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"id": "auth-1", "currency": "CAD", "amount": 500},
+       {"id": "auth-2", "currency": "CAD", "amount": 1200},
+       {"id": "auth-3", "currency": "CAD", "amount": 50}]}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"zone": "A1",
+        "starts_at": 1795721400,
+        "plate": "AB12CD",
+        "id": "s-1001",
+        "expires_at": 1795725000,
+        "currency": "CAD",
+        "charged": 500,
+        "auth": "auth-1"},
+       {"zone": "B2",
+        "starts_at": 1795721400,
+        "plate": "EV42XYZ9",
+        "id": "s-1002",
+        "expires_at": 1795735800,
+        "currency": "CAD",
+        "charged": 1200,
+        "auth": "auth-2"},
+       {"zone": "C3",
+        "starts_at": 1795721400,
+        "plate": "ZZ",
+        "id": "s-1003",
+        "expires_at": 1795722300,
+        "currency": "CAD",
+        "charged": 50,
+        "auth": "auth-3"}]}}],
+   "sessions": ["main"],
+   "id": "model.three-zones",
+   "about": "a session in each zone, each with its own authorization"},
+  {"steps":
+   [{"sql":
+     "SELECT \"id\", \"amount\", \"currency\" FROM \"authorizations\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}}],
+   "sessions": ["main"],
+   "id": "model.declined",
+   "about": "a declined card stores nothing"},
+  {"steps":
+   [{"sql":
+     "SELECT \"id\", \"amount\", \"currency\" FROM \"authorizations\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}}],
+   "sessions": ["main"],
+   "id": "model.unknown-zone",
+   "about": "a zone with no rate stores nothing"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"amount\", \"currency\" FROM \"authorizations\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"id": "auth-1", "currency": "CAD", "amount": 500}]}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"zone": "A1",
+        "starts_at": 1795721400,
+        "plate": "AB12CD",
+        "id": "s-1001",
+        "expires_at": 1795725000,
+        "currency": "CAD",
+        "charged": 500,
+        "auth": "auth-1"}]}}],
+   "sessions": ["main"],
+   "id": "model.same-session-id",
+   "about":
+   "a second request given an id already stored is rejected and stores nothing"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"amount\", \"currency\" FROM \"authorizations\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"id": "auth-1", "currency": "CAD", "amount": 500}]}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"zone": "A1",
+        "starts_at": 1795721400,
+        "plate": "AB12CD",
+        "id": "s-1001",
+        "expires_at": 1795725000,
+        "currency": "CAD",
+        "charged": 500,
+        "auth": "auth-1"}]}}],
+   "sessions": ["main"],
+   "id": "model.same-authorization",
+   "about":
+   "an authorization id already stored is rejected and stores nothing"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 2000, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001",
+      "A1",
+      "AB12CD",
+      253402286399,
+      253402300799,
+      2000,
+      "CAD",
+      "auth-1"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"amount\", \"currency\" FROM \"authorizations\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"id": "auth-1", "currency": "CAD", "amount": 2000}]}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"zone": "A1",
+        "starts_at": 253402286399,
+        "plate": "AB12CD",
+        "id": "s-1001",
+        "expires_at": 253402300799,
+        "currency": "CAD",
+        "charged": 2000,
+        "auth": "auth-1"}]}}],
+   "sessions": ["main"],
+   "id": "model.longest-at-the-last-instant",
+   "about": "the longest session ending at the last second a column holds"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-2", 300, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-2"],
+     "expect":
+     {"refused": {"reason": "primary-key", "detail": "id"},
+      "constraint": "sessions_pkey",
+      "code": "23505"}}],
+   "sessions": ["main"],
+   "id": "constraint.duplicate-session",
+   "about": "a second session with a stored id is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1002", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect":
+     {"refused": {"reason": "unique", "detail": "auth"},
+      "constraint": "sessions_u1",
+      "code": "23505"}}],
+   "sessions": ["main"],
+   "id": "constraint.reused-authorization",
+   "about": "a second session on one authorization is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect":
+     {"refused": {"reason": "foreign-key", "detail": "auth->authorizations"},
+      "constraint": "sessions_f1",
+      "code": "23503"}}],
+   "sessions": ["main"],
+   "id": "constraint.missing-authorization",
+   "about": "a session whose authorization isn't stored is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 300, "CAD"],
+     "expect":
+     {"refused": {"reason": "primary-key", "detail": "id"},
+      "constraint": "authorizations_pkey",
+      "code": "23505"}}],
+   "sessions": ["main"],
+   "id": "constraint.duplicate-authorization",
+   "about": "a second authorization with a stored id is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 0, "CAD", "auth-1"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.charged.range"},
+      "constraint": "sessions_c8",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "constraint.zero-charge",
+   "about": "a session charged nothing is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 20001, "CAD"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "authorizations.amount.range"},
+      "constraint": "authorizations_c3",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "constraint.over-limit",
+   "about": "an authorization over payments' limit is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "USD", "auth-1"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.currency.equals"},
+      "constraint": "sessions_c9",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "constraint.currency",
+   "about": "a session in another currency is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "Z9", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.zone.oneOf"},
+      "constraint": "sessions_c3",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "constraint.zone",
+   "about": "a session in a zone with no rate is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", -62167219201, 1795725000, 500, "CAD", "auth-1"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.starts_at.range"},
+      "constraint": "sessions_c6",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "constraint.before-first-instant",
+   "about": "a start before year 0000 is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 253402300800, 500, "CAD", "auth-1"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.expires_at.range"},
+      "constraint": "sessions_c7",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "constraint.after-last-instant",
+   "about": "an expiry after year 9999 is refused"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", -62167219200, 1795725000, 500, "CAD", "auth-1"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"amount\", \"currency\" FROM \"authorizations\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"id": "auth-1", "currency": "CAD", "amount": 500}]}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"zone": "A1",
+        "starts_at": -62167219200,
+        "plate": "AB12CD",
+        "id": "s-1001",
+        "expires_at": 1795725000,
+        "currency": "CAD",
+        "charged": 500,
+        "auth": "auth-1"}]}}],
+   "sessions": ["main"],
+   "id": "constraint.at-first-instant",
+   "about": "a start at the first second a column holds is stored"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"authorizations\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["auth-1"],
+     "expect":
+     {"refused":
+      {"reason": "restrict", "detail": "sessions.auth->authorizations"},
+      "constraint": "sessions_f1",
+      "code": "23503"}}],
+   "sessions": ["main"],
+   "id": "constraint.delete-used-authorization",
+   "about": "an authorization a session still uses can't be deleted"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"authorizations\" (\"id\", \"amount\", \"currency\") VALUES ($1, $2, $3)",
+     "session": "main",
+     "params": ["auth-1", 500, "CAD"],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     ["s-1001", "A1", "AB12CD", 1795721400, 1795725000, 500, "CAD", "auth-1"],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"sessions\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["s-1001"],
+     "expect": "ok"},
+    {"sql": "DELETE FROM \"authorizations\" WHERE \"id\" = $1",
+     "session": "main",
+     "params": ["auth-1"],
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"id\", \"amount\", \"currency\" FROM \"authorizations\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}},
+    {"sql":
+     "SELECT \"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": []}}],
+   "sessions": ["main"],
+   "id": "constraint.delete-session-then-authorization",
+   "about": "once its session is gone, the authorization can be deleted"}]}
