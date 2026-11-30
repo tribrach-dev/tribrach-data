@@ -2,3 +2,4 @@ import TribrachData.Postgres.Dialect
 import TribrachData.Postgres.Plans
 import TribrachData.Postgres.Facets
 import TribrachData.Postgres.Probes
+import TribrachData.Postgres.Parking
