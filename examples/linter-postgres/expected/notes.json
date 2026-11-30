@@ -1,0 +1,19 @@
+{"unprobed":
+ [{"why": "changes no existing table",
+   "statement": "migrations/001_create_tables.sql#1"},
+  {"why": "changes no existing table",
+   "statement": "migrations/001_create_tables.sql#2"},
+  {"why": "runs outside a transaction",
+   "statement": "migrations/005_index_concurrently.sql#1"},
+  {"why": "changes no existing table",
+   "statement": "migrations/011_index_the_safe_way.sql#1"},
+  {"why": "changes no existing table",
+   "statement": "migrations/011_index_the_safe_way.sql#2"},
+  {"why": "runs outside a transaction",
+   "statement": "migrations/011_index_the_safe_way.sql#3"}],
+ "unmapped":
+ [{"rule": "prefer-bigint-over-int",
+   "message":
+   "using 32-bit integer fields can result in hitting the max `int` limit",
+   "line": 1,
+   "file": "migrations/001_create_tables.sql"}]}

@@ -28,9 +28,10 @@
  "store": "postgres",
  "servers": ">=13 <18",
  "probes":
- {"rewrite": "SELECT pg_relation_filenode($1::regclass)",
+ {"rewrite":
+  "SELECT c.relfilenode <> s.relfilenode FROM pg_class c JOIN tribrach_snapshot s ON s.oid = c.oid WHERE c.oid = $1::regclass",
   "locks":
-  "SELECT mode FROM pg_locks WHERE locktype = 'relation' AND relation = $1::regclass AND granted ORDER BY mode",
+  "SELECT mode FROM pg_locks WHERE locktype = 'relation' AND relation = $1::regclass AND granted ORDER BY array_position(ARRAY['AccessShareLock', 'RowShareLock', 'RowExclusiveLock', 'ShareUpdateExclusiveLock', 'ShareLock', 'ShareRowExclusiveLock', 'ExclusiveLock', 'AccessExclusiveLock'], mode) DESC LIMIT 1",
   "invalidIndexes":
   "SELECT indexrelid::regclass::text FROM pg_index WHERE NOT indisvalid ORDER BY 1"},
  "onDelete":
