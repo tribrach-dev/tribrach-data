@@ -1,0 +1,294 @@
+{"store": "postgres",
+ "source": "tribrach examples/parking-postgres (Parking.Backfill)",
+ "setup":
+ ["CREATE TABLE backfill_sessions (id integer PRIMARY KEY, old integer NOT NULL, new integer, ver integer NOT NULL)",
+  "CREATE TABLE backfill_progress (marker integer NOT NULL)",
+  "INSERT INTO backfill_progress (marker) VALUES (0)"],
+ "servers": ">=13 <18",
+ "format": "tribrach.store-plan.v1",
+ "dialect": "postgres.v1",
+ "claim":
+ {"subject": "parking.backfill.v1 on postgres.v1",
+  "statement":
+  "PostgreSQL loses and keeps updates exactly where core's backfill model says, for both designs",
+  "section": "Stores"},
+ "cases":
+ [{"steps":
+   [{"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [0, 3600, null],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [0, 1],
+     "expect": {"rows": [{"ver": 0, "old": 3600, "id": 0}]}},
+    {"sql":
+     "UPDATE backfill_sessions SET old = $2, ver = ver + 1 WHERE id = $1",
+     "session": "main",
+     "params": [0, 7200],
+     "expect": "ok"},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 60, "id": 0}]],
+     "expect": "ok"},
+    {"sql": "UPDATE backfill_progress SET marker = $1",
+     "session": "main",
+     "params": [1],
+     "expect": "ok"},
+    {"sql": "SELECT id, old, new, ver FROM backfill_sessions ORDER BY id",
+     "session": "main",
+     "expect": {"rows": [{"ver": 1, "old": 7200, "new": 60, "id": 0}]}},
+    {"sql": "SELECT marker FROM backfill_progress",
+     "session": "main",
+     "expect": {"rows": [{"marker": 1}]}}],
+   "sessions": ["main"],
+   "id": "naive.lost-update",
+   "about":
+   "naive: an extension between a chunk's read and its write is overwritten with the old length (naive_lost_update)"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [0, 3600, null],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [0, 1],
+     "expect": {"rows": [{"ver": 0, "old": 3600, "id": 0}]}},
+    {"sql":
+     "UPDATE backfill_sessions SET old = $2, ver = ver + 1 WHERE id = $1",
+     "session": "main",
+     "params": [0, 7200],
+     "expect": "ok"},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 60, "id": 0}]],
+     "expect": "ok"},
+    {"sql": "UPDATE backfill_progress SET marker = $1",
+     "session": "main",
+     "params": [1],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [1, 1800, null],
+     "expect": "ok"},
+    {"sql": "SELECT id, old, new, ver FROM backfill_sessions ORDER BY id",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"ver": 1, "old": 7200, "new": 60, "id": 0},
+       {"ver": 0, "old": 1800, "new": null, "id": 1}]}},
+    {"sql": "SELECT marker FROM backfill_progress",
+     "session": "main",
+     "expect": {"rows": [{"marker": 1}]}}],
+   "sessions": ["main"],
+   "id": "naive.marker-lies",
+   "about":
+   "naive: a version 1 writer's row lands after the chunk, so the marker passes every id it saw while a row has no value (naive_marker_lies)"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [0, 3600, 60],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [0, 1],
+     "expect": {"rows": [{"ver": 0, "old": 3600, "id": 0}]}},
+    {"sql":
+     "UPDATE backfill_sessions SET old = $2, new = $3, ver = ver + 1 WHERE id = $1",
+     "session": "main",
+     "params": [0, 7200, 120],
+     "expect": "ok"},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer AND t.ver = (x->>'ver')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 60, "id": 0}]],
+     "expect": "ok"},
+    {"sql": "UPDATE backfill_progress SET marker = $1",
+     "session": "main",
+     "params": [1],
+     "expect": "ok"},
+    {"sql": "SELECT id, old, new, ver FROM backfill_sessions ORDER BY id",
+     "session": "main",
+     "expect": {"rows": [{"ver": 1, "old": 7200, "new": 120, "id": 0}]}},
+    {"sql": "SELECT marker FROM backfill_progress",
+     "session": "main",
+     "expect": {"rows": [{"marker": 1}]}}],
+   "sessions": ["main"],
+   "id": "guarded.no-lost-update",
+   "about":
+   "guarded: the same schedule; the writer filled the row and the version guard skips it"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [0, 3600, 60],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [0, 1],
+     "expect": {"rows": [{"ver": 0, "old": 3600, "id": 0}]}},
+    {"sql":
+     "UPDATE backfill_sessions SET old = $2, new = $3, ver = ver + 1 WHERE id = $1",
+     "session": "main",
+     "params": [0, 7200, 120],
+     "expect": "ok"},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer AND t.ver = (x->>'ver')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 60, "id": 0}]],
+     "expect": "ok"},
+    {"sql": "UPDATE backfill_progress SET marker = $1",
+     "session": "main",
+     "params": [1],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [1, 1800, 30],
+     "expect": "ok"},
+    {"sql": "SELECT id, old, new, ver FROM backfill_sessions ORDER BY id",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"ver": 1, "old": 7200, "new": 120, "id": 0},
+       {"ver": 0, "old": 1800, "new": 30, "id": 1}]}},
+    {"sql": "SELECT marker FROM backfill_progress",
+     "session": "main",
+     "expect": {"rows": [{"marker": 1}]}}],
+   "sessions": ["main"],
+   "id": "guarded.late-insert",
+   "about": "guarded: a row inserted after the chunk is filled by its writer"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [0, 3600, 60],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [1, 1800, 30],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [0, 1],
+     "expect": {"rows": [{"ver": 0, "old": 3600, "id": 0}]}},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer AND t.ver = (x->>'ver')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 60, "id": 0}]],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [0, 1],
+     "expect": {"rows": [{"ver": 0, "old": 3600, "id": 0}]}},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer AND t.ver = (x->>'ver')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 60, "id": 0}]],
+     "expect": "ok"},
+    {"sql": "UPDATE backfill_progress SET marker = $1",
+     "session": "main",
+     "params": [1],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [1, 2],
+     "expect": {"rows": [{"ver": 0, "old": 1800, "id": 1}]}},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer AND t.ver = (x->>'ver')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 30, "id": 1}]],
+     "expect": "ok"},
+    {"sql": "UPDATE backfill_progress SET marker = $1",
+     "session": "main",
+     "params": [2],
+     "expect": "ok"},
+    {"sql": "SELECT id, old, new, ver FROM backfill_sessions ORDER BY id",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"ver": 0, "old": 3600, "new": 60, "id": 0},
+       {"ver": 0, "old": 1800, "new": 30, "id": 1}]}},
+    {"sql": "SELECT marker FROM backfill_progress",
+     "session": "main",
+     "expect": {"rows": [{"marker": 2}]}}],
+   "sessions": ["main"],
+   "id": "guarded.retried-chunk",
+   "about":
+   "guarded: a crash after a chunk's write and the retried chunk leave the same values"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [0, 3600, null],
+     "expect": "ok"},
+    {"sql":
+     "INSERT INTO backfill_sessions (id, old, new, ver) VALUES ($1, $2, $3, 0)",
+     "session": "main",
+     "params": [1, 1800, null],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [0, 1],
+     "expect": {"rows": [{"ver": 0, "old": 3600, "id": 0}]}},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 60, "id": 0}]],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [0, 1],
+     "expect": {"rows": [{"ver": 0, "old": 3600, "id": 0}]}},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 60, "id": 0}]],
+     "expect": "ok"},
+    {"sql": "UPDATE backfill_progress SET marker = $1",
+     "session": "main",
+     "params": [1],
+     "expect": "ok"},
+    {"sql":
+     "SELECT id, old, ver FROM backfill_sessions WHERE id >= $1 AND id < $2 ORDER BY id",
+     "session": "main",
+     "params": [1, 2],
+     "expect": {"rows": [{"ver": 0, "old": 1800, "id": 1}]}},
+    {"sql":
+     "UPDATE backfill_sessions t SET new = (x->>'new')::integer FROM jsonb_array_elements($1::jsonb) x WHERE t.id = (x->>'id')::integer",
+     "session": "main",
+     "params": [[{"ver": 0, "new": 30, "id": 1}]],
+     "expect": "ok"},
+    {"sql": "UPDATE backfill_progress SET marker = $1",
+     "session": "main",
+     "params": [2],
+     "expect": "ok"},
+    {"sql": "SELECT id, old, new, ver FROM backfill_sessions ORDER BY id",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"ver": 0, "old": 3600, "new": 60, "id": 0},
+       {"ver": 0, "old": 1800, "new": 30, "id": 1}]}},
+    {"sql": "SELECT marker FROM backfill_progress",
+     "session": "main",
+     "expect": {"rows": [{"marker": 2}]}}],
+   "sessions": ["main"],
+   "id": "naive.retried-chunk",
+   "about":
+   "naive: with no concurrent write, a retried chunk is harmless too"}]}

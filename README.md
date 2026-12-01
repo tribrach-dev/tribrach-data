@@ -20,7 +20,7 @@ fails if any case disagrees with core.
 
 | Store | Dialect | Facets and linters | Plans |
 | --- | --- | --- | --- |
-| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` | `stores/postgres/facets.json`: 10 facets, 12 catalog rules, squawk 2.74 | `tables.json`: core's table suite, 48 cases; `parking.json`: core's parking example, 19 cases |
+| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` | `stores/postgres/facets.json`: 10 facets, 12 catalog rules, squawk 2.74 | `tables.json`: core's table suite, 48 cases; `parking.json`: core's parking example, 19 cases; `backfill.json`: its backfill model's schedules, 6 cases |
 
 `examples/linter-postgres` works the linter path end to end: squawk's
 report on a set of migrations becomes evidence claims, and a probe plan
