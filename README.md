@@ -29,8 +29,26 @@ does, including the rows each case declares must be refused. The dialect's
 `fills` templates are its claim that PostgreSQL computes core's expressions;
 `max` and `min` test for null first, since `GREATEST` and `LEAST` skip nulls.
 
+Findings (`tribrach.findings.v1`) are what a DBA reads before a change.
+`stores/postgres/findings/parking.findings.json` is core's parking
+backfill findings with PostgreSQL's read-only count and sample queries
+(from the dialect's `counts` templates) and each remedy's SQL. The fill
+plans run the same queries before every change and check they count
+exactly the rows core's new table refuses. To count a real database and
+get each finding's verdict there, use tribrach-go's `tribrach-count`:
+
+```sh
+cd store/postgres   # in tribrach-go
+go run ./cmd/tribrach-count -url "$DATABASE_URL" -database staging \
+  -findings ../../../tribrach-data/stores/postgres/findings/parking.findings.json -out staging.counts.json
+```
+
+On a table holding one session from the app, one that ends as it starts
+and one that expires at the end of 9999, it reports `sessions.minutes`
+blocked (2 of 3 rows) and `sessions.grace_until` blocked (1 of 3).
+
 `examples/linter-postgres` works the linter path end to end: squawk's
-report on a set of migrations becomes evidence claims, and a probe plan
+report on a set of migrations becomes evidence claims and statement findings, and a probe plan
 checks the catalog's locks and rewrites on each server.
 
 ## Working on it
