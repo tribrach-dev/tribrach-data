@@ -5,13 +5,13 @@ defaultTargets = ["TribrachData", "stores"]
 [[require]]
 name = "tribrach"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "def20c33550bf4fcbba27372fbbb695b42ee1a70"
+rev = "cbf8b8754cfd208a1b1635e9d80f68493391c735"
 
 # Core's parking example (its tables and cases), from the same commit.
 [[require]]
 name = "parking-postgres"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "def20c33550bf4fcbba27372fbbb695b42ee1a70"
+rev = "cbf8b8754cfd208a1b1635e9d80f68493391c735"
 subDir = "examples/parking-postgres"
 
 [[lean_lib]]
