@@ -20,7 +20,14 @@ fails if any case disagrees with core.
 
 | Store | Dialect | Facets and linters | Plans |
 | --- | --- | --- | --- |
-| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` | `stores/postgres/facets.json`: 10 facets, 12 catalog rules, squawk 2.74 | `tables.json`: core's table suite, 48 cases; `parking.json`: core's parking example, 19 cases; `recovery.json`: its crash and retry schedules, 11 cases; `backfill.json`: its backfill model's schedules, 6 cases |
+| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` | `stores/postgres/facets.json`: 10 facets, 12 catalog rules, squawk 2.74 | `tables.json`: core's table suite, 48 cases; `parking.json`: core's parking example, 19 cases; `recovery.json`: its crash and retry schedules, 11 cases; `backfill.json`: its backfill model's schedules, 6 cases; `fills.json`: core's fill suite, 17 cases; `parking-fills.json`: the parking example's minutes, clamped and grace fills, 19 cases |
+
+Fill plans ask a real server what core's `Tribrach.Conform` answers in
+Lean: for each row, the store computes the backfill's value (which must be
+core's) and accepts or refuses the new column's checks exactly where core
+does, including the rows each case declares must be refused. The dialect's
+`fills` templates are its claim that PostgreSQL computes core's expressions;
+`max` and `min` test for null first, since `GREATEST` and `LEAST` skip nulls.
 
 `examples/linter-postgres` works the linter path end to end: squawk's
 report on a set of migrations becomes evidence claims, and a probe plan

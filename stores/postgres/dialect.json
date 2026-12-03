@@ -47,6 +47,20 @@
  "ident": {"stop": "\"", "start": "\"", "escape": "\"\""},
  "id": "postgres.v1",
  "format": "tribrach.store-dialect.v1",
+ "fills":
+ {"update": "UPDATE {table} SET {column} = {expr}",
+  "sub": "({a} - {b})",
+  "setNotNull": "ALTER TABLE {table} ALTER COLUMN {column} SET NOT NULL",
+  "null": "NULL",
+  "mul": "({a} * {b})",
+  "min":
+  "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE LEAST({a}, {b}) END)",
+  "max":
+  "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE GREATEST({a}, {b}) END)",
+  "div": "({a} / {n})",
+  "addColumn": "ALTER TABLE {table} ADD COLUMN {column} {type}",
+  "addCheck": "ALTER TABLE {table} ADD CONSTRAINT {name} CHECK ({expr})",
+  "add": "({a} + {b})"},
  "errors":
  [{"reason": "check",
    "on": "any",
