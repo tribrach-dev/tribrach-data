@@ -108,6 +108,7 @@
    "report":
    {"rule": "rule_name",
     "message": "message",
+    "lineBase": 0,
     "line": "line",
     "findings": "",
     "file": "file"}}],

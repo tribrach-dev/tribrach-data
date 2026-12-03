@@ -78,6 +78,14 @@
   {"reason": "restrict", "on": "delete", "lookup": true, "code": "23503"},
   {"reason": "unknown-column", "on": "any", "lookup": false, "code": "42703"},
   {"reason": "unknown-table", "on": "any", "lookup": false, "code": "42P01"}],
+ "counts":
+ {"sample":
+  "SELECT {columns} FROM {table} WHERE {failing} ORDER BY {order} LIMIT {n}",
+  "isNull": "{value} IS NULL",
+  "fails": "NOT COALESCE({check}, TRUE)",
+  "disj": " OR ",
+  "count":
+  "SELECT count(*) AS rows, count(*) FILTER (WHERE {failing}) AS failing FROM {table}"},
  "checks":
  {"range": {"min": "{column} >= {min}", "max": "{column} <= {max}"},
   "pattern":

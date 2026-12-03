@@ -28,6 +28,12 @@ For example, `009_column_type.sql` refutes `rewrite` and `blocks-reads`, and
 the mapping doesn't cover (`prefer-bigint-over-int`) are listed in
 `expected/notes.json` and make no claim.
 
+The same report, through `Linter.findings`, gives `expected/findings.json`
+(`tribrach.findings.v1`): one statement finding per flagged statement,
+located by file and line, refuted, needing a decision, with the facet's
+safer form as a remedy. tribrach-go's `tribrach-go claims -findings`
+writes the same file.
+
 ## 2. A real server checks the catalog
 
 The facet catalog says, per statement, the strongest lock PostgreSQL takes

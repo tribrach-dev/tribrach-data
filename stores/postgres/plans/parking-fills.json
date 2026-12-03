@@ -18,6 +18,14 @@
      "session": "main",
      "params": ["s1", "A1", "AB12", 1767225600, 1767226500, 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -45,6 +53,16 @@
      "session": "main",
      "params": [1767225600, 1767225600, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 1}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"starts_at": 1767225600, "id": "s1", "expires_at": 1767225600}]}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -75,6 +93,16 @@
      "session": "main",
      "params": [1767225600, 1767225510, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 1}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"starts_at": 1767225600, "id": "s1", "expires_at": 1767225510}]}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -105,6 +133,16 @@
      "session": "main",
      "params": [1767225600, 1767240060, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 1}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"starts_at": 1767225600, "id": "s1", "expires_at": 1767240060}]}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -135,6 +173,14 @@
      "session": "main",
      "params": [1767225600, 1767226499, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -175,6 +221,16 @@
      "session": "main",
      "params": [1767225600, 253402300798, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 1}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"starts_at": 1767225600, "id": "s1", "expires_at": 253402300798}]}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -206,6 +262,16 @@
      "params":
      [-62167219200, -62167219200, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 1}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect":
+     {"rows":
+      [{"starts_at": -62167219200, "id": "s1", "expires_at": -62167219200}]}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -236,6 +302,14 @@
      "session": "main",
      "params": ["s1", "A1", "AB12", 1767225600, 1767226500, 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -263,6 +337,14 @@
      "session": "main",
      "params": [1767225600, 1767225600, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -290,6 +372,14 @@
      "session": "main",
      "params": [1767225600, 1767225510, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -317,6 +407,14 @@
      "session": "main",
      "params": [1767225600, 1767240060, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -344,6 +442,14 @@
      "session": "main",
      "params": [1767225600, 1767226499, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -384,6 +490,14 @@
      "session": "main",
      "params": [1767225600, 253402300798, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -412,6 +526,14 @@
      "params":
      [-62167219200, -62167219200, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) IS NULL OR NOT COALESCE((CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) >= 1 AND (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -439,6 +561,14 @@
      "session": "main",
      "params": ["s1", "A1", "AB12", 1767225600, 1767226500, 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (\"expires_at\" + 300) IS NULL OR NOT COALESCE((\"expires_at\" + 300) >= -62167219200 AND (\"expires_at\" + 300) <= 253402300799, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 0}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\" FROM \"sessions\" WHERE (\"expires_at\" + 300) IS NULL OR NOT COALESCE((\"expires_at\" + 300) >= -62167219200 AND (\"expires_at\" + 300) <= 253402300799, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": []}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"grace_until\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -466,6 +596,14 @@
      "session": "main",
      "params": [1767225600, 253402300798, "s1", "A1", "AB12", 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (\"expires_at\" + 300) IS NULL OR NOT COALESCE((\"expires_at\" + 300) >= -62167219200 AND (\"expires_at\" + 300) <= 253402300799, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 1}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\" FROM \"sessions\" WHERE (\"expires_at\" + 300) IS NULL OR NOT COALESCE((\"expires_at\" + 300) >= -62167219200 AND (\"expires_at\" + 300) <= 253402300799, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": [{"id": "s1", "expires_at": 253402300798}]}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"grace_until\" BIGINT",
      "session": "main",
      "expect": "ok"},
@@ -497,6 +635,14 @@
      "session": "main",
      "params": [253402300798, "s1", "A1", "AB12", 1767225600, 125, "CAD", "a1"],
      "expect": "ok"},
+    {"sql":
+     "SELECT count(*) AS rows, count(*) FILTER (WHERE (\"expires_at\" + 300) IS NULL OR NOT COALESCE((\"expires_at\" + 300) >= -62167219200 AND (\"expires_at\" + 300) <= 253402300799, TRUE)) AS failing FROM \"sessions\"",
+     "session": "main",
+     "expect": {"rows": [{"rows": 1, "failing": 1}]}},
+    {"sql":
+     "SELECT \"id\", \"expires_at\" FROM \"sessions\" WHERE (\"expires_at\" + 300) IS NULL OR NOT COALESCE((\"expires_at\" + 300) >= -62167219200 AND (\"expires_at\" + 300) <= 253402300799, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+     "session": "main",
+     "expect": {"rows": [{"id": "s1", "expires_at": 253402300798}]}},
     {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"grace_until\" BIGINT",
      "session": "main",
      "expect": "ok"},

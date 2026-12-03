@@ -1,0 +1,707 @@
+{"format": "tribrach.findings.v1",
+ "findings":
+ [{"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `if not exists`, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/001_create_tables.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/001_create_tables.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `if not exists`, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement": {"line": 2, "file": "migrations/001_create_tables.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/001_create_tables.sql:2:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-lock-timeout, so the statement breaks: lock-timeout (statements that take strong locks set lock_timeout first, so they can't queue behind long transactions)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set lock_timeout` before potentially slow `access exclusive` lock operations",
+   "source": "squawk 2.74.0, rule require-lock-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.lock-timeout",
+     "about": "SET lock_timeout = '2s' before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/002_add_required_column.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/002_add_required_column.sql:1:require-lock-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-statement-timeout, so the statement breaks: statement-timeout (slow statements run under a statement_timeout)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set statement_timeout` before potentially slow operations",
+   "source": "squawk 2.74.0, rule require-statement-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.statement-timeout",
+     "about": "SET statement_timeout before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/002_add_required_column.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/002_add_required_column.sql:1:require-statement-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports adding-required-field, so the statement breaks: required-column (new NOT NULL columns can be added to tables that already have rows)",
+   "verdict": "needs-decision",
+   "title":
+   "adding a new column that is `not null` and has no default value to an existing table effectively makes it required",
+   "source": "squawk 2.74.0, rule adding-required-field",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.required-column",
+     "about":
+     "add the column with a constant DEFAULT, or nullable, backfill, then SET NOT NULL"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/002_add_required_column.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/002_add_required_column.sql:1:adding-required-field",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `if not exists`, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/002_add_required_column.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/002_add_required_column.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-lock-timeout, so the statement breaks: lock-timeout (statements that take strong locks set lock_timeout first, so they can't queue behind long transactions)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set lock_timeout` before potentially slow `access exclusive` lock operations",
+   "source": "squawk 2.74.0, rule require-lock-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.lock-timeout",
+     "about": "SET lock_timeout = '2s' before the statement"}],
+   "location":
+   {"statement":
+    {"line": 1, "file": "migrations/003_add_column_with_default.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/003_add_column_with_default.sql:1:require-lock-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-statement-timeout, so the statement breaks: statement-timeout (slow statements run under a statement_timeout)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set statement_timeout` before potentially slow operations",
+   "source": "squawk 2.74.0, rule require-statement-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.statement-timeout",
+     "about": "SET statement_timeout before the statement"}],
+   "location":
+   {"statement":
+    {"line": 1, "file": "migrations/003_add_column_with_default.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id":
+   "migrations/003_add_column_with_default.sql:1:require-statement-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `if not exists`, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement":
+    {"line": 1, "file": "migrations/003_add_column_with_default.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/003_add_column_with_default.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `if not exists`, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location": {"statement": {"line": 1, "file": "migrations/004_index.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/004_index.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-concurrent-index-creation, so the statement breaks: blocks-writes (no statement blocks writes while it scans or builds); online-index (indexes build without blocking writes)",
+   "verdict": "needs-decision",
+   "title":
+   "during normal index creation, table updates are blocked, but reads are still allowed",
+   "source": "squawk 2.74.0, rule require-concurrent-index-creation",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.blocks-writes",
+     "about": "use the online form (CONCURRENTLY, or NOT VALID then VALIDATE)"},
+    {"source": "facets file",
+     "level": "assumed",
+     "id": "safer.online-index",
+     "about": "CREATE INDEX CONCURRENTLY, outside a transaction"}],
+   "location": {"statement": {"line": 1, "file": "migrations/004_index.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/004_index.sql:1:require-concurrent-index-creation",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-lock-timeout, so the statement breaks: lock-timeout (statements that take strong locks set lock_timeout first, so they can't queue behind long transactions)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set lock_timeout` before potentially slow `share` lock operations",
+   "source": "squawk 2.74.0, rule require-lock-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.lock-timeout",
+     "about": "SET lock_timeout = '2s' before the statement"}],
+   "location": {"statement": {"line": 1, "file": "migrations/004_index.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/004_index.sql:1:require-lock-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-statement-timeout, so the statement breaks: statement-timeout (slow statements run under a statement_timeout)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set statement_timeout` before potentially slow operations",
+   "source": "squawk 2.74.0, rule require-statement-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.statement-timeout",
+     "about": "SET statement_timeout before the statement"}],
+   "location": {"statement": {"line": 1, "file": "migrations/004_index.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/004_index.sql:1:require-statement-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `if not exists`, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/005_index_concurrently.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/005_index_concurrently.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-lock-timeout, so the statement breaks: lock-timeout (statements that take strong locks set lock_timeout first, so they can't queue behind long transactions)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set lock_timeout` before potentially slow `share update exclusive` lock operations",
+   "source": "squawk 2.74.0, rule require-lock-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.lock-timeout",
+     "about": "SET lock_timeout = '2s' before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/005_index_concurrently.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/005_index_concurrently.sql:1:require-lock-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-statement-timeout, so the statement breaks: statement-timeout (slow statements run under a statement_timeout)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set statement_timeout` before potentially slow operations",
+   "source": "squawk 2.74.0, rule require-statement-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.statement-timeout",
+     "about": "SET statement_timeout before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/005_index_concurrently.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/005_index_concurrently.sql:1:require-statement-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-lock-timeout, so the statement breaks: lock-timeout (statements that take strong locks set lock_timeout first, so they can't queue behind long transactions)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set lock_timeout` before potentially slow `access exclusive` lock operations",
+   "source": "squawk 2.74.0, rule require-lock-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.lock-timeout",
+     "about": "SET lock_timeout = '2s' before the statement"}],
+   "location": {"statement": {"line": 1, "file": "migrations/006_check.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/006_check.sql:1:require-lock-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-statement-timeout, so the statement breaks: statement-timeout (slow statements run under a statement_timeout)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set statement_timeout` before potentially slow operations",
+   "source": "squawk 2.74.0, rule require-statement-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.statement-timeout",
+     "about": "SET statement_timeout before the statement"}],
+   "location": {"statement": {"line": 1, "file": "migrations/006_check.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/006_check.sql:1:require-statement-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports constraint-missing-not-valid, so the statement breaks: blocks-writes (no statement blocks writes while it scans or builds); validation (new constraints don't scan existing rows while blocking writes)",
+   "verdict": "needs-decision",
+   "title":
+   "by default new constraints require a table scan and block writes to the table while that scan occurs",
+   "source": "squawk 2.74.0, rule constraint-missing-not-valid",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.blocks-writes",
+     "about": "use the online form (CONCURRENTLY, or NOT VALID then VALIDATE)"},
+    {"source": "facets file",
+     "level": "assumed",
+     "id": "safer.validation",
+     "about":
+     "add the constraint NOT VALID, then VALIDATE CONSTRAINT in a later step"}],
+   "location": {"statement": {"line": 1, "file": "migrations/006_check.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/006_check.sql:1:constraint-missing-not-valid",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing transaction, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location": {"statement": {"line": 1, "file": "migrations/006_check.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/006_check.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-lock-timeout, so the statement breaks: lock-timeout (statements that take strong locks set lock_timeout first, so they can't queue behind long transactions)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set lock_timeout` before potentially slow `access exclusive` lock operations",
+   "source": "squawk 2.74.0, rule require-lock-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.lock-timeout",
+     "about": "SET lock_timeout = '2s' before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/007_check_not_valid.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/007_check_not_valid.sql:1:require-lock-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-statement-timeout, so the statement breaks: statement-timeout (slow statements run under a statement_timeout)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set statement_timeout` before potentially slow operations",
+   "source": "squawk 2.74.0, rule require-statement-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.statement-timeout",
+     "about": "SET statement_timeout before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/007_check_not_valid.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/007_check_not_valid.sql:1:require-statement-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing transaction, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/007_check_not_valid.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/007_check_not_valid.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing transaction, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement": {"line": 2, "file": "migrations/007_check_not_valid.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/007_check_not_valid.sql:2:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-lock-timeout, so the statement breaks: lock-timeout (statements that take strong locks set lock_timeout first, so they can't queue behind long transactions)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set lock_timeout` before potentially slow `share row exclusive` lock operations",
+   "source": "squawk 2.74.0, rule require-lock-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.lock-timeout",
+     "about": "SET lock_timeout = '2s' before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/008_foreign_key.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/008_foreign_key.sql:1:require-lock-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-statement-timeout, so the statement breaks: statement-timeout (slow statements run under a statement_timeout)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set statement_timeout` before potentially slow operations",
+   "source": "squawk 2.74.0, rule require-statement-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.statement-timeout",
+     "about": "SET statement_timeout before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/008_foreign_key.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/008_foreign_key.sql:1:require-statement-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports constraint-missing-not-valid, so the statement breaks: blocks-writes (no statement blocks writes while it scans or builds); validation (new constraints don't scan existing rows while blocking writes)",
+   "verdict": "needs-decision",
+   "title":
+   "by default new constraints require a table scan and block writes to the table while that scan occurs",
+   "source": "squawk 2.74.0, rule constraint-missing-not-valid",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.blocks-writes",
+     "about": "use the online form (CONCURRENTLY, or NOT VALID then VALIDATE)"},
+    {"source": "facets file",
+     "level": "assumed",
+     "id": "safer.validation",
+     "about":
+     "add the constraint NOT VALID, then VALIDATE CONSTRAINT in a later step"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/008_foreign_key.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/008_foreign_key.sql:1:constraint-missing-not-valid",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing transaction, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/008_foreign_key.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/008_foreign_key.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports adding-foreign-key-constraint, so the statement breaks: blocks-writes (no statement blocks writes while it scans or builds); validation (new constraints don't scan existing rows while blocking writes)",
+   "verdict": "needs-decision",
+   "title":
+   "adding a foreign key constraint requires a table scan and a `share row exclusive` lock on both tables, which blocks writes to each table",
+   "source": "squawk 2.74.0, rule adding-foreign-key-constraint",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.blocks-writes",
+     "about": "use the online form (CONCURRENTLY, or NOT VALID then VALIDATE)"},
+    {"source": "facets file",
+     "level": "assumed",
+     "id": "safer.validation",
+     "about":
+     "add the constraint NOT VALID, then VALIDATE CONSTRAINT in a later step"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/008_foreign_key.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/008_foreign_key.sql:1:adding-foreign-key-constraint",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-lock-timeout, so the statement breaks: lock-timeout (statements that take strong locks set lock_timeout first, so they can't queue behind long transactions)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set lock_timeout` before potentially slow `access exclusive` lock operations",
+   "source": "squawk 2.74.0, rule require-lock-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.lock-timeout",
+     "about": "SET lock_timeout = '2s' before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/009_column_type.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/009_column_type.sql:1:require-lock-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-statement-timeout, so the statement breaks: statement-timeout (slow statements run under a statement_timeout)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set statement_timeout` before potentially slow operations",
+   "source": "squawk 2.74.0, rule require-statement-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.statement-timeout",
+     "about": "SET statement_timeout before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/009_column_type.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/009_column_type.sql:1:require-statement-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing transaction, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/009_column_type.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/009_column_type.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports changing-column-type, so the statement breaks: rewrite (no statement rewrites a whole table); blocks-reads (no statement blocks reads (ACCESS EXCLUSIVE) for longer than a catalog change)",
+   "verdict": "needs-decision",
+   "title":
+   "changing a column type rewrites the table under an `access exclusive` lock",
+   "source": "squawk 2.74.0, rule changing-column-type",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rewrite",
+     "about": "add a new column, backfill it in batches, then switch over"},
+    {"source": "facets file",
+     "level": "assumed",
+     "id": "safer.blocks-reads",
+     "about": "split the change so the long part runs under a weaker lock"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/009_column_type.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/009_column_type.sql:1:changing-column-type",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-lock-timeout, so the statement breaks: lock-timeout (statements that take strong locks set lock_timeout first, so they can't queue behind long transactions)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set lock_timeout` before potentially slow `access exclusive` lock operations",
+   "source": "squawk 2.74.0, rule require-lock-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.lock-timeout",
+     "about": "SET lock_timeout = '2s' before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/010_set_not_null.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/010_set_not_null.sql:1:require-lock-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports require-statement-timeout, so the statement breaks: statement-timeout (slow statements run under a statement_timeout)",
+   "verdict": "needs-decision",
+   "title":
+   "missing `set statement_timeout` before potentially slow operations",
+   "source": "squawk 2.74.0, rule require-statement-timeout",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.statement-timeout",
+     "about": "SET statement_timeout before the statement"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/010_set_not_null.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/010_set_not_null.sql:1:require-statement-timeout",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports prefer-robust-stmts, so the statement breaks: rerunnable (a migration that fails part way can be run again)",
+   "verdict": "needs-decision",
+   "title":
+   "missing transaction, the migration can't be rerun if it fails part way through",
+   "source": "squawk 2.74.0, rule prefer-robust-stmts",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.rerunnable",
+     "about":
+     "use IF NOT EXISTS / IF EXISTS, or run the migration in one transaction"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/010_set_not_null.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/010_set_not_null.sql:1:prefer-robust-stmts",
+   "assumptions": []},
+  {"without": "unknown",
+   "why":
+   "squawk reports adding-not-nullable-field, so the statement breaks: blocks-reads (no statement blocks reads (ACCESS EXCLUSIVE) for longer than a catalog change); validation (new constraints don't scan existing rows while blocking writes)",
+   "verdict": "needs-decision",
+   "title":
+   "setting a column `not null` blocks reads while the table is scanned",
+   "source": "squawk 2.74.0, rule adding-not-nullable-field",
+   "remedies":
+   [{"source": "facets file",
+     "level": "assumed",
+     "id": "safer.blocks-reads",
+     "about": "split the change so the long part runs under a weaker lock"},
+    {"source": "facets file",
+     "level": "assumed",
+     "id": "safer.validation",
+     "about":
+     "add the constraint NOT VALID, then VALIDATE CONSTRAINT in a later step"}],
+   "location":
+   {"statement": {"line": 1, "file": "migrations/010_set_not_null.sql"}},
+   "level": "refuted",
+   "kind": "statement",
+   "id": "migrations/010_set_not_null.sql:1:adding-not-nullable-field",
+   "assumptions": []}],
+ "about":
+ "squawk 2.74.0 on examples/linter-postgres: each flagged statement as a finding"}

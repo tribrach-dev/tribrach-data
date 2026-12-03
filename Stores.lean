@@ -42,6 +42,8 @@ def linterFiles : IO (Except String (List (System.FilePath × Json))) := do
   return .ok [
     (example_ / "expected" / "probes.plan.json", plan.toJson),
     (example_ / "expected" / "squawk.evidence.json", evidence.toJson),
+    (example_ / "expected" / "findings.json", Finding.file s!"squawk {version} on examples/linter-postgres: each flagged statement as a finding"
+      none (squawk.findings Postgres.facets version findings)),
     (example_ / "expected" / "notes.json", Json.mkObj [
       ("unmapped", Json.arr (unmapped.map StoreFacets.Finding.toJson).toArray),
       ("unprobed", Json.arr ((Postgres.unprobed 13 files).map fun (s, why) =>
@@ -56,7 +58,8 @@ def storeFiles : Except String (List (System.FilePath × Json)) := do
     ("stores/postgres/plans/recovery.json", (← Postgres.recovery).toJson),
     ("stores/postgres/plans/backfill.json", Postgres.backfill.toJson),
     ("stores/postgres/plans/fills.json", (← Postgres.fills).toJson),
-    ("stores/postgres/plans/parking-fills.json", (← Postgres.parkingFills).toJson)]
+    ("stores/postgres/plans/parking-fills.json", (← Postgres.parkingFills).toJson),
+    ("stores/postgres/findings/parking.findings.json", Postgres.parkingFindingsFile)]
 
 def main (args : List String) : IO UInt32 := do
   let lint ← linterFiles

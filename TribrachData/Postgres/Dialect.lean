@@ -83,7 +83,11 @@ def dialect : StoreDialect := {
     add := "({a} + {b})", sub := "({a} - {b})", mul := "({a} * {b})", div := "({a} / {n})"
     max := "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE GREATEST({a}, {b}) END)"
     min := "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE LEAST({a}, {b}) END)"
-    null := "NULL" } }
+    null := "NULL" }
+  counts := some {
+    count := "SELECT count(*) AS rows, count(*) FILTER (WHERE {failing}) AS failing FROM {table}"
+    sample := "SELECT {columns} FROM {table} WHERE {failing} ORDER BY {order} LIMIT {n}"
+    isNull := "{value} IS NULL", fails := "NOT COALESCE({check}, TRUE)", disj := " OR " } }
 
 #guard dialect.issues.isEmpty
 

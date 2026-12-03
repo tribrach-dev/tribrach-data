@@ -79,7 +79,8 @@ def facets : StoreFacets := {
       values := [⟨"lock", "AccessExclusiveLock"⟩, ⟨"rewrite", "no"⟩, ⟨"validation", "in-place"⟩] }]
   linters := [
     { tool := "squawk", versions := ">=2.74 <3", store := "postgres"
-      report := { file := "file", line := "line", rule := "rule_name", message := "message" }
+      -- squawk numbers lines from 0.
+      report := { file := "file", line := "line", rule := "rule_name", message := "message", lineBase := 0 }
       rules := [
         ⟨"adding-required-field", ["required-column"]⟩,
         ⟨"adding-not-nullable-field", ["validation", "blocks-reads"]⟩,

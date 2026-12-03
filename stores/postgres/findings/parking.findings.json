@@ -1,0 +1,83 @@
+{"source": "tribrach examples/parking-postgres (Parking.Store.Findings)",
+ "format": "tribrach.findings.v1",
+ "findings":
+ [{"without": "refuted",
+   "why":
+   "Every session the app writes gets 15 to 240 minutes (proved). The table only checks each instant on its own, so it also accepts a session that ends as it starts, which would get 0 minutes, below the new range of 1 to 240.",
+   "verdict": "needs-decision",
+   "title": "Some sessions the table accepts get no acceptable minutes",
+   "source":
+   "Parking.Store.Minutes.minutes_conform_model; without the assumption, Fill.search (Parking.Store.Minutes.searched)",
+   "remedies":
+   [{"sql":
+     ["ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+      "UPDATE \"sessions\" SET \"minutes\" = (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END)"],
+     "source": "Parking.Store.Minutes.clamped_conforms",
+     "level": "proved",
+     "id": "clamp",
+     "about":
+     "Fill with min(240, max(1, (expires_at - starts_at) / 60)) instead: every row the table accepts gets a value in range, and a zero-length session reads as one minute."},
+    {"level": "assumed",
+     "id": "repair-rows",
+     "about":
+     "Fix or remove the rows the sample query lists, then run the fill as planned."}],
+   "queries":
+   {"sample":
+    "SELECT \"id\", \"expires_at\", \"starts_at\" FROM \"sessions\" WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+    "count":
+    "SELECT count(*) AS rows, count(*) FILTER (WHERE ((\"expires_at\" - \"starts_at\") / 60) IS NULL OR NOT COALESCE(((\"expires_at\" - \"starts_at\") / 60) >= 1 AND ((\"expires_at\" - \"starts_at\") / 60) <= 240, TRUE)) AS failing FROM \"sessions\""},
+   "location": {"column": {"table": "sessions", "column": "minutes"}},
+   "level": "proved",
+   "kind": "rows",
+   "id": "sessions.minutes",
+   "example":
+   {"zone": "A1",
+    "starts_at": 1767225600,
+    "plate": "AB12",
+    "id": "s1",
+    "expires_at": 1767225600,
+    "currency": "CAD",
+    "charged": 125,
+    "auth": "a1"},
+   "assumptions":
+   [{"statement":
+     "Only the parking app writes sessions: no imports, manual edits or other services, so every stored row is one the model can write.",
+     "state": "unconfirmed",
+     "id": "only-app-writes"}]},
+  {"without": "unknown",
+   "why":
+   "The model doesn't bound expiries, and the table accepts any instant up to the end of 9999. An expiry in its last five minutes would get a grace_until past the end of the range.",
+   "verdict": "unknown",
+   "title":
+   "Sessions that expire in the last five minutes of 9999 get no acceptable grace time",
+   "source": "Fill.search (Parking.Store.Minutes.graceSearched)",
+   "remedies":
+   [{"sql":
+     ["ALTER TABLE \"sessions\" ADD COLUMN \"grace_until\" BIGINT",
+      "UPDATE \"sessions\" SET \"grace_until\" = (CASE WHEN 253402300799 IS NULL OR (\"expires_at\" + 300) IS NULL THEN NULL ELSE LEAST(253402300799, (\"expires_at\" + 300)) END)"],
+     "source": "Parking.Store.Findings.graceCapped (Fill.search finds no row)",
+     "level": "checked",
+     "id": "cap",
+     "about":
+     "Fill with min(end of 9999, expires_at + 300): the grace time stops at the last instant the column accepts."}],
+   "queries":
+   {"sample":
+    "SELECT \"id\", \"expires_at\" FROM \"sessions\" WHERE (\"expires_at\" + 300) IS NULL OR NOT COALESCE((\"expires_at\" + 300) >= -62167219200 AND (\"expires_at\" + 300) <= 253402300799, TRUE) ORDER BY \"id\" COLLATE \"C\" LIMIT 10",
+    "count":
+    "SELECT count(*) AS rows, count(*) FILTER (WHERE (\"expires_at\" + 300) IS NULL OR NOT COALESCE((\"expires_at\" + 300) >= -62167219200 AND (\"expires_at\" + 300) <= 253402300799, TRUE)) AS failing FROM \"sessions\""},
+   "location": {"column": {"table": "sessions", "column": "grace_until"}},
+   "level": "refuted",
+   "kind": "rows",
+   "id": "sessions.grace_until",
+   "example":
+   {"zone": "A1",
+    "starts_at": 1767225600,
+    "plate": "AB12",
+    "id": "s1",
+    "expires_at": 253402300798,
+    "currency": "CAD",
+    "charged": 125,
+    "auth": "a1"},
+   "assumptions": []}],
+ "about":
+ "The parking example's backfill findings with PostgreSQL count and sample queries and remedy SQL. Run them on a database with tribrach-go's tribrach-count."}
