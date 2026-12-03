@@ -14,6 +14,9 @@ by running the plans in `stores/postgres/plans` on each supported server.
   on the server's own naming. A not-null failure is reported by column, as
   `<table>.<column>`.
 * Text keys sort with `COLLATE "C"`, which is code-point order for UTF-8.
+* Fills: `bigint` arithmetic, and `/` on integers truncates toward zero as
+  core's `Expr.eval` does. `GREATEST` and `LEAST` skip nulls, so `max` and
+  `min` test for null first: core's value is null when either side is.
 * Probes: `locks` gives the strongest lock mode granted on a table, to any
   session. `rewrite` says whether a table's storage was rewritten since the
   session saved `relfilenode`s with `snapshot` (a rewrite gives the table a
@@ -71,7 +74,16 @@ def dialect : StoreDialect := {
       "'ShareUpdateExclusiveLock', 'ShareLock', 'ShareRowExclusiveLock', 'ExclusiveLock', 'AccessExclusiveLock'], mode) DESC LIMIT 1"
     rewrite := "SELECT c.relfilenode <> s.relfilenode FROM pg_class c JOIN tribrach_snapshot s ON s.oid = c.oid " ++
       "WHERE c.oid = $1::regclass"
-    invalidIndexes := "SELECT indexrelid::regclass::text FROM pg_index WHERE NOT indisvalid ORDER BY 1" } }
+    invalidIndexes := "SELECT indexrelid::regclass::text FROM pg_index WHERE NOT indisvalid ORDER BY 1" }
+  fills := some {
+    addColumn := "ALTER TABLE {table} ADD COLUMN {column} {type}"
+    update := "UPDATE {table} SET {column} = {expr}"
+    addCheck := "ALTER TABLE {table} ADD CONSTRAINT {name} CHECK ({expr})"
+    setNotNull := "ALTER TABLE {table} ALTER COLUMN {column} SET NOT NULL"
+    add := "({a} + {b})", sub := "({a} - {b})", mul := "({a} * {b})", div := "({a} / {n})"
+    max := "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE GREATEST({a}, {b}) END)"
+    min := "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE LEAST({a}, {b}) END)"
+    null := "NULL" } }
 
 #guard dialect.issues.isEmpty
 

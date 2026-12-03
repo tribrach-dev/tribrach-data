@@ -1,0 +1,523 @@
+{"store": "postgres",
+ "source":
+ "tribrach examples/parking-postgres (Parking.Store.Minutes.fillSets)",
+ "setup":
+ ["CREATE TABLE \"sessions\" (\"id\" TEXT NOT NULL, \"zone\" TEXT NOT NULL, \"plate\" TEXT NOT NULL, \"starts_at\" BIGINT NOT NULL, \"expires_at\" BIGINT NOT NULL, \"charged\" BIGINT NOT NULL, \"currency\" TEXT NOT NULL, \"auth\" TEXT NOT NULL, CONSTRAINT \"sessions_pkey\" PRIMARY KEY (\"id\"), CONSTRAINT \"sessions_u1\" UNIQUE (\"auth\"), CONSTRAINT \"sessions_c1\" CHECK (char_length(\"id\") >= 1 AND char_length(\"id\") <= 40), CONSTRAINT \"sessions_c2\" CHECK (\"id\" ~ '^[a-z0-9][a-z0-9-]*$'), CONSTRAINT \"sessions_c3\" CHECK (\"zone\" IN ('A1', 'B2', 'C3')), CONSTRAINT \"sessions_c4\" CHECK (char_length(\"plate\") >= 2 AND char_length(\"plate\") <= 8), CONSTRAINT \"sessions_c5\" CHECK (\"plate\" ~ '^[A-Z0-9]+$'), CONSTRAINT \"sessions_c6\" CHECK (\"starts_at\" >= -62167219200 AND \"starts_at\" <= 253402300799), CONSTRAINT \"sessions_c7\" CHECK (\"expires_at\" >= -62167219200 AND \"expires_at\" <= 253402300799), CONSTRAINT \"sessions_c8\" CHECK (\"charged\" >= 1 AND \"charged\" <= 20000), CONSTRAINT \"sessions_c9\" CHECK (\"currency\" = 'CAD'), CONSTRAINT \"sessions_c10\" CHECK (char_length(\"auth\") >= 1 AND char_length(\"auth\") <= 40), CONSTRAINT \"sessions_c11\" CHECK (\"auth\" ~ '^[a-z0-9][a-z0-9-]*$'))"],
+ "servers": ">=13 <18",
+ "format": "tribrach.store-plan.v1",
+ "dialect": "postgres.v1",
+ "claim":
+ {"subject": "parking.fills.v1 on postgres.v1",
+  "statement":
+  "PostgreSQL fills the parking example's new session columns and accepts or refuses each row as core does",
+  "section": "Stores"},
+ "cases":
+ [{"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": ["s1", "A1", "AB12", 1767225600, 1767226500, 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = ((\"expires_at\" - \"starts_at\") / 60)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 15}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "minutes.model-15-minutes",
+   "about": "a session the model writes: 15 minutes"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 1767225600, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = ((\"expires_at\" - \"starts_at\") / 60)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 0}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.minutes.range"},
+      "constraint": "sessions_c12",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "minutes.zero-length",
+   "about": "ends as it starts: 0 minutes"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 1767225510, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = ((\"expires_at\" - \"starts_at\") / 60)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": -1}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.minutes.range"},
+      "constraint": "sessions_c12",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "minutes.negative",
+   "about": "ends 90 s before it starts: truncates to -1"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 1767240060, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = ((\"expires_at\" - \"starts_at\") / 60)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 241}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.minutes.range"},
+      "constraint": "sessions_c12",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "minutes.over-240",
+   "about": "241 minutes (a manual extension)"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 1767226499, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = ((\"expires_at\" - \"starts_at\") / 60)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 14}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "minutes.not-whole-minutes",
+   "about":
+   "899 s truncates to 14: the column accepts it, though the model only writes 15-minute steps"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params": ["s1", "A1", "AB12", 1767225600, 125, "CAD", "a1"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.expires_at.notNull"},
+      "constraint": "sessions.expires_at",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "minutes.no-expiry",
+   "about": "no expiry: the old table refuses it and the value is null"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 253402300798, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = ((\"expires_at\" - \"starts_at\") / 60)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 4193917919}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.minutes.range"},
+      "constraint": "sessions_c12",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "minutes.ends-near-9999",
+   "about": "an expiry at the end of the instant range: far over 240 minutes"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"expires_at\", \"starts_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     [-62167219200, -62167219200, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = ((\"expires_at\" - \"starts_at\") / 60)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 0}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.minutes.range"},
+      "constraint": "sessions_c12",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "minutes.search-found",
+   "about": "the bounded search's first row"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": ["s1", "A1", "AB12", 1767225600, 1767226500, 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 15}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "minutes-clamped.model-15-minutes",
+   "about": "a session the model writes: 15 minutes"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 1767225600, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 1}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "minutes-clamped.zero-length",
+   "about": "ends as it starts: 0 minutes"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 1767225510, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 1}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "minutes-clamped.negative",
+   "about": "ends 90 s before it starts: truncates to -1"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 1767240060, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 240}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "minutes-clamped.over-240",
+   "about": "241 minutes (a manual extension)"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 1767226499, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 14}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "minutes-clamped.not-whole-minutes",
+   "about":
+   "899 s truncates to 14: the column accepts it, though the model only writes 15-minute steps"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7)",
+     "session": "main",
+     "params": ["s1", "A1", "AB12", 1767225600, 125, "CAD", "a1"],
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.expires_at.notNull"},
+      "constraint": "sessions.expires_at",
+      "code": "23502"}}],
+   "sessions": ["main"],
+   "id": "minutes-clamped.no-expiry",
+   "about": "no expiry: the old table refuses it and the value is null"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 253402300798, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 240}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "minutes-clamped.ends-near-9999",
+   "about": "an expiry at the end of the instant range: far over 240 minutes"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"expires_at\", \"starts_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params":
+     [-62167219200, -62167219200, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"minutes\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "UPDATE \"sessions\" SET \"minutes\" = (CASE WHEN 240 IS NULL OR (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END) IS NULL THEN NULL ELSE LEAST(240, (CASE WHEN 1 IS NULL OR ((\"expires_at\" - \"starts_at\") / 60) IS NULL THEN NULL ELSE GREATEST(1, ((\"expires_at\" - \"starts_at\") / 60)) END)) END)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"minutes\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"minutes": 1}]}},
+    {"sql": "ALTER TABLE \"sessions\" ALTER COLUMN \"minutes\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"minutes\" >= 1 AND \"minutes\" <= 240)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "minutes-clamped.search-found",
+   "about": "the bounded search's first row"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"id\", \"zone\", \"plate\", \"starts_at\", \"expires_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": ["s1", "A1", "AB12", 1767225600, 1767226500, 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"grace_until\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql": "UPDATE \"sessions\" SET \"grace_until\" = (\"expires_at\" + 300)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"grace_until\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"grace_until": 1767226800}]}},
+    {"sql":
+     "ALTER TABLE \"sessions\" ALTER COLUMN \"grace_until\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"grace_until\" >= -62167219200 AND \"grace_until\" <= 253402300799)",
+     "session": "main",
+     "expect": "ok"}],
+   "sessions": ["main"],
+   "id": "grace-until.model-15-minutes",
+   "about": "a session the model writes"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"starts_at\", \"expires_at\", \"id\", \"zone\", \"plate\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [1767225600, 253402300798, "s1", "A1", "AB12", 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"grace_until\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql": "UPDATE \"sessions\" SET \"grace_until\" = (\"expires_at\" + 300)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"grace_until\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"grace_until": 253402301098}]}},
+    {"sql":
+     "ALTER TABLE \"sessions\" ALTER COLUMN \"grace_until\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"grace_until\" >= -62167219200 AND \"grace_until\" <= 253402300799)",
+     "session": "main",
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.grace_until.range"},
+      "constraint": "sessions_c12",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "grace-until.ends-near-9999",
+   "about":
+   "an expiry one second before the end of the instant range: 300 s later is past it"},
+  {"steps":
+   [{"sql":
+     "INSERT INTO \"sessions\" (\"expires_at\", \"id\", \"zone\", \"plate\", \"starts_at\", \"charged\", \"currency\", \"auth\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+     "session": "main",
+     "params": [253402300798, "s1", "A1", "AB12", 1767225600, 125, "CAD", "a1"],
+     "expect": "ok"},
+    {"sql": "ALTER TABLE \"sessions\" ADD COLUMN \"grace_until\" BIGINT",
+     "session": "main",
+     "expect": "ok"},
+    {"sql": "UPDATE \"sessions\" SET \"grace_until\" = (\"expires_at\" + 300)",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "SELECT \"grace_until\" FROM \"sessions\" ORDER BY \"id\" COLLATE \"C\"",
+     "session": "main",
+     "expect": {"rows": [{"grace_until": 253402301098}]}},
+    {"sql":
+     "ALTER TABLE \"sessions\" ALTER COLUMN \"grace_until\" SET NOT NULL",
+     "session": "main",
+     "expect": "ok"},
+    {"sql":
+     "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_c12\" CHECK (\"grace_until\" >= -62167219200 AND \"grace_until\" <= 253402300799)",
+     "session": "main",
+     "expect":
+     {"refused": {"reason": "check", "detail": "sessions.grace_until.range"},
+      "constraint": "sessions_c12",
+      "code": "23514"}}],
+   "sessions": ["main"],
+   "id": "grace-until.search-found",
+   "about": "the bounded search's first row"}]}
