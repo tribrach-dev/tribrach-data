@@ -5,5 +5,6 @@ import TribrachData.Postgres.Probes
 import TribrachData.Postgres.Parking
 import TribrachData.Postgres.Recovery
 import TribrachData.Postgres.Backfill
+import TribrachData.Postgres.Feed
 import TribrachData.Postgres.Fills
 import TribrachData.Postgres.Findings
