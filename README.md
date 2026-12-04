@@ -20,7 +20,7 @@ fails if any case disagrees with core.
 
 | Store | Dialect | Facets and linters | Plans |
 | --- | --- | --- | --- |
-| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` | `stores/postgres/facets.json`: 10 facets, 12 catalog rules, squawk 2.74 | `tables.json`: core's table suite, 48 cases; `parking.json`: core's parking example, 19 cases; `recovery.json`: its crash and retry schedules, 11 cases; `backfill.json`: its backfill model's schedules, 6 cases; `fills.json`: core's fill suite, 17 cases; `parking-fills.json`: the parking example's minutes, clamped and grace fills, 19 cases |
+| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` | `stores/postgres/facets.json`: 10 facets, 12 catalog rules, squawk 2.74 | `tables.json`: core's table suite, 48 cases; `parking.json`: core's parking example, 19 cases; `recovery.json`: its crash and retry schedules, 11 cases; `backfill.json`: its backfill model's schedules, 6 cases; `fills.json`: core's fill suite, 17 cases; `parking-fills.json`: the parking example's minutes, clamped and grace fills, 19 cases; `feed.json`: the event-feed example's shortest race trace, replayed, 3 cases |
 
 Fill plans ask a real server what core's `Tribrach.Conform` answers in
 Lean: for each row, the store computes the backfill's value (which must be
@@ -28,6 +28,17 @@ core's) and accepts or refuses the new column's checks exactly where core
 does, including the rows each case declares must be refused. The dialect's
 `fills` templates are its claim that PostgreSQL computes core's expressions;
 `max` and `min` test for null first, since `GREATEST` and `LEAST` skip nulls.
+
+`feed.json` is exact reproduction. Core's `examples/event-feed` searches
+every interleaving of two writers and a feed consumer, and finds the
+shortest one where the consumer skips an entry when numbers come from a
+sequence. The plan replays that trace statement by statement, one
+connection per operation, so every server reproduces the bug the same way:
+`sequence.skips-entry` passes only if PostgreSQL loses entry 1 as the model
+does. `locked-counter.same-schedule` replays the same schedule on the fix,
+where the second writer's update must block until the first commits, and
+then the consumer must get both entries. The example's `REPRO.md` tells
+the story.
 
 Findings (`tribrach.findings.v1`) are what a DBA reads before a change.
 `stores/postgres/findings/parking.findings.json` is core's parking
