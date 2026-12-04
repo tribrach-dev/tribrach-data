@@ -58,6 +58,8 @@ def storeFiles : Except String (List (System.FilePath × Json)) := do
     ("stores/postgres/plans/recovery.json", (← Postgres.recovery).toJson),
     ("stores/postgres/plans/backfill.json", Postgres.backfill.toJson),
     ("stores/postgres/plans/feed.json", Postgres.feed.toJson),
+    ("stores/postgres/plans/charge.json", Postgres.charge.toJson),
+    ("stores/postgres/plans/ledger.json", Postgres.ledger.toJson),
     ("stores/postgres/plans/fills.json", (← Postgres.fills).toJson),
     ("stores/postgres/plans/parking-fills.json", (← Postgres.parkingFills).toJson),
     ("stores/postgres/findings/parking.findings.json", Postgres.parkingFindingsFile)]

@@ -6,5 +6,8 @@ import TribrachData.Postgres.Parking
 import TribrachData.Postgres.Recovery
 import TribrachData.Postgres.Backfill
 import TribrachData.Postgres.Feed
+import TribrachData.Postgres.Schedule
+import TribrachData.Postgres.Charge
+import TribrachData.Postgres.Ledger
 import TribrachData.Postgres.Fills
 import TribrachData.Postgres.Findings
