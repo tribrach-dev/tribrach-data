@@ -5,13 +5,13 @@ defaultTargets = ["TribrachData", "stores"]
 [[require]]
 name = "tribrach"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "efd48737f10d56187d752c9ef6d1302e91a5d841"
+rev = "f6de0ff886496c37d5480832cbf9a0e525794fb9"
 
 # Core's parking example (its tables and cases), from the same commit.
 [[require]]
 name = "parking-postgres"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "efd48737f10d56187d752c9ef6d1302e91a5d841"
+rev = "f6de0ff886496c37d5480832cbf9a0e525794fb9"
 subDir = "examples/parking-postgres"
 
 # Core's event-feed example (its designs and interleaving search), from the
@@ -19,7 +19,7 @@ subDir = "examples/parking-postgres"
 [[require]]
 name = "event-feed"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "efd48737f10d56187d752c9ef6d1302e91a5d841"
+rev = "f6de0ff886496c37d5480832cbf9a0e525794fb9"
 subDir = "examples/event-feed"
 
 [[lean_lib]]
