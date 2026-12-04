@@ -20,7 +20,7 @@ fails if any case disagrees with core.
 
 | Store | Dialect | Facets and linters | Plans |
 | --- | --- | --- | --- |
-| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` | `stores/postgres/facets.json`: 10 facets, 12 catalog rules, squawk 2.74 | `tables.json`: core's table suite, 48 cases; `parking.json`: core's parking example, 19 cases; `recovery.json`: its crash and retry schedules, 11 cases; `backfill.json`: its backfill model's schedules, 6 cases; `fills.json`: core's fill suite, 17 cases; `parking-fills.json`: the parking example's minutes, clamped and grace fills, 19 cases; `feed.json`: the event-feed example's shortest race trace, replayed, 3 cases; `charge.json`: the payment-retry example's double charge, 3 cases; `ledger.json`: the ledger-ids example's skipped id, 3 cases |
+| PostgreSQL 13 to 17 | `stores/postgres/dialect.json` | `stores/postgres/facets.json`: 10 facets, 12 catalog rules, squawk 2.74 | `tables.json`: core's table suite, 48 cases; `parking.json`: core's parking example, 19 cases; `recovery.json`: its crash and retry schedules, 11 cases; `backfill.json`: its backfill model's schedules, 6 cases; `fills.json`: core's fill suite, 17 cases; `parking-fills.json`: the parking example's minutes, clamped and grace fills, 19 cases; `feed.json`: the event-feed example's shortest race trace, replayed, 3 cases; `charge.json`: the payment-retry example's double charge, 3 cases; `ledger.json`: the ledger-ids example's skipped id, 3 cases; `subscriptions.json`: the parking-subscriptions example's three renewal races and their fix, 6 cases |
 
 Fill plans ask a real server what core's `Tribrach.Conform` answers in
 Lean: for each row, the store computes the backfill's value (which must be
@@ -40,7 +40,7 @@ where the second writer's update must block until the first commits, and
 then the consumer must get both entries. The example's `REPRO.md` tells
 the story.
 
-`charge.json` and `ledger.json` do the same for two more of core's repros,
+`charge.json`, `ledger.json` and `subscriptions.json` do the same for more of core's repros,
 through one shared replayer (`TribrachData/Postgres/Schedule.lean`): a
 design says which statements each step issues, and every expected row
 comes from the model.
@@ -55,6 +55,14 @@ comes from the model.
   on `locked-counter.same-schedule` the posting's update must block until
   the rollback, then take id 1. `sequence.one-at-a-time` shows the
   sequence skips with no concurrency at all.
+- `subscriptions.json` (`examples/parking-subscriptions`): a monthly
+  renewal that reads the agreement, then charges, raced by a retry, a
+  cancel and a withdrawal of consent. `renew.double-charge`,
+  `renew.charge-after-cancel` and `renew.charge-without-consent` pass only
+  if PostgreSQL ends charged twice, after the cancel, or without consent;
+  on each `locked.*.same-schedule` the renewal reads with
+  `SELECT … FOR UPDATE`, the other statement must block until its commit,
+  and the agreement is charged once.
 
 Findings (`tribrach.findings.v1`) are what a DBA reads before a change.
 `stores/postgres/findings/parking.findings.json` is core's parking

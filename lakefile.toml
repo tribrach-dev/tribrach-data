@@ -5,13 +5,13 @@ defaultTargets = ["TribrachData", "stores"]
 [[require]]
 name = "tribrach"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "37fe73aac187f70edef02560166a726fcaeff2be"
+rev = "adaec6c385fd8447c380955fb0dabdcb391de4bd"
 
 # Core's parking example (its tables and cases), from the same commit.
 [[require]]
 name = "parking-postgres"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "37fe73aac187f70edef02560166a726fcaeff2be"
+rev = "adaec6c385fd8447c380955fb0dabdcb391de4bd"
 subDir = "examples/parking-postgres"
 
 # Core's event-feed example (its designs and interleaving search), from the
@@ -19,21 +19,29 @@ subDir = "examples/parking-postgres"
 [[require]]
 name = "event-feed"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "37fe73aac187f70edef02560166a726fcaeff2be"
+rev = "adaec6c385fd8447c380955fb0dabdcb391de4bd"
 subDir = "examples/event-feed"
 
 # Core's payment-retry and ledger-ids repros, from the same commit.
 [[require]]
 name = "payment-retry"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "37fe73aac187f70edef02560166a726fcaeff2be"
+rev = "adaec6c385fd8447c380955fb0dabdcb391de4bd"
 subDir = "examples/payment-retry"
 
 [[require]]
 name = "ledger-ids"
 git = "https://github.com/tribrach-dev/tribrach"
-rev = "37fe73aac187f70edef02560166a726fcaeff2be"
+rev = "adaec6c385fd8447c380955fb0dabdcb391de4bd"
 subDir = "examples/ledger-ids"
+
+# Core's parking-subscriptions example (its designs and races). Pinned on
+# its own so it can follow the example if it moves to its own repo.
+[[require]]
+name = "parking-subscriptions"
+git = "https://github.com/tribrach-dev/tribrach"
+rev = "adaec6c385fd8447c380955fb0dabdcb391de4bd"
+subDir = "examples/parking-subscriptions"
 
 [[lean_lib]]
 name = "TribrachData"

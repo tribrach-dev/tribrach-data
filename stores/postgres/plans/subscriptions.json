@@ -1,0 +1,225 @@
+{"store": "postgres",
+ "source":
+ "tribrach examples/parking-subscriptions (Subscription.readThenCharge, Subscription.lockedAgreement)",
+ "setup":
+ ["CREATE TABLE agreements (id text PRIMARY KEY, active boolean NOT NULL, consent boolean NOT NULL, charges integer NOT NULL, paid boolean NOT NULL, grace boolean NOT NULL, after_cancel boolean NOT NULL, without_consent boolean NOT NULL)",
+  "INSERT INTO agreements VALUES ('agr-1001', true, true, 0, false, false, false, false)"],
+ "servers": ">=13 <18",
+ "format": "tribrach.store-plan.v1",
+ "dialect": "postgres.v1",
+ "claim":
+ {"subject": "parking-subscriptions on postgres.v1",
+  "statement":
+  "PostgreSQL charges a monthly renewal twice, after a cancel or without consent exactly where core's parking-subscriptions model says, on the search's shortest traces, and once on the locked agreement",
+  "section": "Stores"},
+ "cases":
+ [{"steps":
+   [{"session": "renew", "expect": "ok", "begin": true},
+    {"sql": "SELECT active, consent, charges FROM agreements WHERE id = $1",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": {"rows": [{"consent": true, "charges": 0, "active": true}]}},
+    {"session": "retry", "expect": "ok", "begin": true},
+    {"sql": "SELECT active, consent, charges FROM agreements WHERE id = $1",
+     "session": "retry",
+     "params": ["agr-1001"],
+     "expect": {"rows": [{"consent": true, "charges": 0, "active": true}]}},
+    {"sql":
+     "UPDATE agreements SET charges = charges + 1, paid = true, grace = false, after_cancel = after_cancel OR NOT active, without_consent = without_consent OR NOT consent WHERE id = $1",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": "ok"},
+    {"session": "renew", "expect": "ok", "commit": true},
+    {"sql":
+     "UPDATE agreements SET charges = charges + 1, paid = true, grace = false, after_cancel = after_cancel OR NOT active, without_consent = without_consent OR NOT consent WHERE id = $1",
+     "session": "retry",
+     "params": ["agr-1001"],
+     "expect": "ok"},
+    {"session": "retry", "expect": "ok", "commit": true},
+    {"sql":
+     "SELECT active, consent, charges, paid, after_cancel, without_consent FROM agreements WHERE id = $1",
+     "session": "check",
+     "params": ["agr-1001"],
+     "expect":
+     {"rows":
+      [{"without_consent": false,
+        "paid": true,
+        "consent": true,
+        "charges": 2,
+        "after_cancel": false,
+        "active": true}]}}],
+   "sessions": ["renew", "retry", "check"],
+   "id": "renew.double-charge",
+   "about":
+   "read then charge: the search's shortest trace. Both renewals read an uncharged agreement before either charges, so it is charged twice"},
+  {"steps":
+   [{"session": "renew", "expect": "ok", "begin": true},
+    {"sql":
+     "SELECT active, consent, charges FROM agreements WHERE id = $1 FOR UPDATE",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": {"rows": [{"consent": true, "charges": 0, "active": true}]}},
+    {"session": "retry", "expect": "ok", "begin": true},
+    {"sql":
+     "SELECT active, consent, charges FROM agreements WHERE id = $1 FOR UPDATE",
+     "session": "retry",
+     "params": ["agr-1001"],
+     "expect": {"blocks": 300}},
+    {"sql":
+     "UPDATE agreements SET charges = charges + 1, paid = true, grace = false, after_cancel = after_cancel OR NOT active, without_consent = without_consent OR NOT consent WHERE id = $1",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": "ok"},
+    {"session": "renew", "expect": "ok", "commit": true},
+    {"session": "retry",
+     "expect": {"rows": [{"consent": true, "charges": 1, "active": true}]},
+     "await": true},
+    {"session": "retry", "expect": "ok", "commit": true},
+    {"sql":
+     "SELECT active, consent, charges, paid, after_cancel, without_consent FROM agreements WHERE id = $1",
+     "session": "check",
+     "params": ["agr-1001"],
+     "expect":
+     {"rows":
+      [{"without_consent": false,
+        "paid": true,
+        "consent": true,
+        "charges": 1,
+        "after_cancel": false,
+        "active": true}]}}],
+   "sessions": ["renew", "retry", "check"],
+   "id": "locked.double-charge.same-schedule",
+   "about":
+   "locked agreement: the same schedule. The retry's read waits for the renewal's commit, then sees the charge and charges nothing"},
+  {"steps":
+   [{"session": "renew", "expect": "ok", "begin": true},
+    {"sql": "SELECT active, consent, charges FROM agreements WHERE id = $1",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": {"rows": [{"consent": true, "charges": 0, "active": true}]}},
+    {"sql": "UPDATE agreements SET active = false WHERE id = $1",
+     "session": "cancel",
+     "params": ["agr-1001"],
+     "expect": "ok"},
+    {"sql":
+     "UPDATE agreements SET charges = charges + 1, paid = true, grace = false, after_cancel = after_cancel OR NOT active, without_consent = without_consent OR NOT consent WHERE id = $1",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": "ok"},
+    {"session": "renew", "expect": "ok", "commit": true},
+    {"sql":
+     "SELECT active, consent, charges, paid, after_cancel, without_consent FROM agreements WHERE id = $1",
+     "session": "check",
+     "params": ["agr-1001"],
+     "expect":
+     {"rows":
+      [{"without_consent": false,
+        "paid": true,
+        "consent": true,
+        "charges": 1,
+        "after_cancel": true,
+        "active": false}]}}],
+   "sessions": ["renew", "cancel", "check"],
+   "id": "renew.charge-after-cancel",
+   "about":
+   "read then charge: the search's shortest trace. The cancel commits between the renewal's read and its charge, so a cancelled agreement is charged"},
+  {"steps":
+   [{"session": "renew", "expect": "ok", "begin": true},
+    {"sql":
+     "SELECT active, consent, charges FROM agreements WHERE id = $1 FOR UPDATE",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": {"rows": [{"consent": true, "charges": 0, "active": true}]}},
+    {"sql": "UPDATE agreements SET active = false WHERE id = $1",
+     "session": "cancel",
+     "params": ["agr-1001"],
+     "expect": {"blocks": 300}},
+    {"sql":
+     "UPDATE agreements SET charges = charges + 1, paid = true, grace = false, after_cancel = after_cancel OR NOT active, without_consent = without_consent OR NOT consent WHERE id = $1",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": "ok"},
+    {"session": "renew", "expect": "ok", "commit": true},
+    {"session": "cancel", "expect": "ok", "await": true},
+    {"sql":
+     "SELECT active, consent, charges, paid, after_cancel, without_consent FROM agreements WHERE id = $1",
+     "session": "check",
+     "params": ["agr-1001"],
+     "expect":
+     {"rows":
+      [{"without_consent": false,
+        "paid": true,
+        "consent": true,
+        "charges": 1,
+        "after_cancel": false,
+        "active": false}]}}],
+   "sessions": ["renew", "cancel", "check"],
+   "id": "locked.charge-after-cancel.same-schedule",
+   "about":
+   "locked agreement: the same schedule. The cancel waits for the renewal's commit, so the charge comes before it"},
+  {"steps":
+   [{"session": "renew", "expect": "ok", "begin": true},
+    {"sql": "SELECT active, consent, charges FROM agreements WHERE id = $1",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": {"rows": [{"consent": true, "charges": 0, "active": true}]}},
+    {"sql": "UPDATE agreements SET consent = false WHERE id = $1",
+     "session": "withdraw",
+     "params": ["agr-1001"],
+     "expect": "ok"},
+    {"sql":
+     "UPDATE agreements SET charges = charges + 1, paid = true, grace = false, after_cancel = after_cancel OR NOT active, without_consent = without_consent OR NOT consent WHERE id = $1",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": "ok"},
+    {"session": "renew", "expect": "ok", "commit": true},
+    {"sql":
+     "SELECT active, consent, charges, paid, after_cancel, without_consent FROM agreements WHERE id = $1",
+     "session": "check",
+     "params": ["agr-1001"],
+     "expect":
+     {"rows":
+      [{"without_consent": true,
+        "paid": true,
+        "consent": false,
+        "charges": 1,
+        "after_cancel": false,
+        "active": true}]}}],
+   "sessions": ["renew", "withdraw", "check"],
+   "id": "renew.charge-without-consent",
+   "about":
+   "read then charge: the search's shortest trace. Consent is withdrawn between the renewal's read and its charge, so the charge has no consent"},
+  {"steps":
+   [{"session": "renew", "expect": "ok", "begin": true},
+    {"sql":
+     "SELECT active, consent, charges FROM agreements WHERE id = $1 FOR UPDATE",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": {"rows": [{"consent": true, "charges": 0, "active": true}]}},
+    {"sql": "UPDATE agreements SET consent = false WHERE id = $1",
+     "session": "withdraw",
+     "params": ["agr-1001"],
+     "expect": {"blocks": 300}},
+    {"sql":
+     "UPDATE agreements SET charges = charges + 1, paid = true, grace = false, after_cancel = after_cancel OR NOT active, without_consent = without_consent OR NOT consent WHERE id = $1",
+     "session": "renew",
+     "params": ["agr-1001"],
+     "expect": "ok"},
+    {"session": "renew", "expect": "ok", "commit": true},
+    {"session": "withdraw", "expect": "ok", "await": true},
+    {"sql":
+     "SELECT active, consent, charges, paid, after_cancel, without_consent FROM agreements WHERE id = $1",
+     "session": "check",
+     "params": ["agr-1001"],
+     "expect":
+     {"rows":
+      [{"without_consent": false,
+        "paid": true,
+        "consent": false,
+        "charges": 1,
+        "after_cancel": false,
+        "active": true}]}}],
+   "sessions": ["renew", "withdraw", "check"],
+   "id": "locked.charge-without-consent.same-schedule",
+   "about":
+   "locked agreement: the same schedule. The withdrawal waits for the renewal's commit, so the charge comes before it"}]}
